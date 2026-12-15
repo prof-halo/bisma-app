@@ -99,3 +99,15 @@ select tests.ok((select reserved from public.stock_levels where variant_id = cur
 select tests.ok((public.record_gateway_payment(current_setting('t.o4')::jsonb->>'order_no', 150, 'PSK-1'))->>'ok' = 'true', 'gateway payment recorded');
 select tests.ok((public.record_gateway_payment(current_setting('t.o4')::jsonb->>'order_no', 150, 'PSK-1'))->>'duplicate' = 'true', 'duplicate webhook ignored');
 select tests.ok((select count(*) from public.payments where external_ref = 'PSK-1') = 1, 'only one payment for duplicate confirmations');
+
+-- one phone cannot tie up stock with many unpaid website orders
+select tests.as_admin();
+select set_config('t.vx', (select variant_id::text from public.stock_levels where on_hand - reserved >= 4 limit 1), false);
+select tests.as_user(null);
+do $$ declare i int; v uuid := current_setting('t.vx')::uuid; begin
+  for i in 1..3 loop perform public.place_order(jsonb_build_object('customer_name', 'Spam Test', 'phone', '0209998881', 'fulfilment', 'pickup', 'payment_option', 'momo', 'items', jsonb_build_array(jsonb_build_object('variant_id', v, 'qty', 1)))); end loop;
+  begin perform public.place_order(jsonb_build_object('customer_name', 'Spam Test', 'phone', '020 999 8881', 'fulfilment', 'pickup', 'payment_option', 'momo', 'items', jsonb_build_array(jsonb_build_object('variant_id', v, 'qty', 1))));
+    raise exception 'FAIL: 4th unpaid order allowed';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok - 4th unpaid order from the same phone refused'; end;
+end $$;
+select tests.as_admin();

@@ -235,6 +235,11 @@ begin
   if pay = 'pay_on_pickup' and ful <> 'pickup' then pay := 'pay_on_delivery'; end if;
   if jsonb_typeof(p->'items') <> 'array' or jsonb_array_length(p->'items') = 0 then raise exception 'Your cart is empty.'; end if;
   if jsonb_array_length(p->'items') > 30 then raise exception 'Too many different items in one order.'; end if;
+  -- limits stock being tied up by repeated unpaid website orders from one number
+  if p_staff is null and (select count(*) from public.online_orders where status = 'new' and source = 'website'
+        and regexp_replace(phone, '\D', '', 'g') = regexp_replace(ph, '\D', '', 'g') and created_at > now() - interval '24 hours') >= 3 then
+    raise exception 'You already have 3 unpaid orders today. Please pay for or cancel one, or contact us on WhatsApp.';
+  end if;
 
   cust := public.upsert_customer_internal(jsonb_build_object('name', p->>'customer_name', 'phone', ph, 'email', p->>'email', 'address', p->>'delivery_address', 'landmark', p->>'landmark'));
   -- website orders use the shop's delivery fee; staff may set their own
