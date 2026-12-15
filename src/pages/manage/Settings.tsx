@@ -45,7 +45,7 @@ function BusinessTab({ toast }: T) {
   const s = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null);
-    const keys = ["business_name", "short_name", "tagline", "phone", "whatsapp", "email", "address", "receipt_footer", "critical_stock_ratio", "expiry_alert_days", "session_idle_minutes", "allow_pay_on_delivery", "default_delivery_fee"];
+    const keys = ["business_name", "short_name", "tagline", "phone", "whatsapp", "email", "address", "receipt_footer", "critical_stock_ratio", "expiry_alert_days", "session_idle_minutes", "allow_pay_on_delivery", "default_delivery_fee", "momo_number", "momo_name", "bank_details", "order_hold_hours", "max_order_qty"];
     const { error } = await supabase.rpc("update_business_settings", { p: Object.fromEntries(keys.map((k) => [k, f![k]])) });
     setBusy(false);
     if (error) setErr(errMsg(error)); else { toast("Settings saved"); void refresh(); }
@@ -65,6 +65,12 @@ function BusinessTab({ toast }: T) {
       <Field label="Sign out after inactivity (minutes)"><input className="input" type="number" min="5" max="240" value={String(f.session_idle_minutes)} onChange={s("session_idle_minutes")} /></Field>
       <Field label="Default delivery fee (GHS)"><input className="input" type="number" min="0" step="0.5" value={String(f.default_delivery_fee)} onChange={s("default_delivery_fee")} /></Field>
       <label className="flex items-center gap-3 sm:col-span-2"><input type="checkbox" className="h-5 w-5 accent-blush-600" checked={!!f.allow_pay_on_delivery} onChange={(e) => setF({ ...f, allow_pay_on_delivery: e.target.checked })} /><span className="text-sm">Allow payment on delivery for online orders</span></label>
+      <div className="sm:col-span-2 pt-2 font-semibold text-ink">Online shop payments</div>
+      <Field label="Mobile Money number customers pay to"><input className="input" value={String(f.momo_number ?? "")} onChange={s("momo_number")} /></Field>
+      <Field label="Name on the MoMo account"><input className="input" value={String(f.momo_name ?? "")} onChange={s("momo_name")} /></Field>
+      <div className="sm:col-span-2"><Field label="Bank transfer details (optional)" hint="Bank, branch, account name and number, as customers should see them."><textarea className="input" rows={3} value={String(f.bank_details ?? "")} onChange={s("bank_details")} /></Field></div>
+      <Field label="Hold stock for unpaid website orders (hours)" hint="Unconfirmed, unpaid orders are cancelled after this and the stock is released."><input className="input" type="number" min="1" max="336" value={String(f.order_hold_hours ?? 48)} onChange={s("order_hold_hours")} /></Field>
+      <Field label="Most of one item a customer can order online"><input className="input" type="number" min="1" max="1000" value={String(f.max_order_qty ?? 20)} onChange={s("max_order_qty")} /></Field>
       {err ? <div className="sm:col-span-2"><Alert kind="error">{err}</Alert></div> : null}
       <div className="sm:col-span-2"><button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button></div>
     </form>

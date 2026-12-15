@@ -540,7 +540,10 @@ $$;
 -- ---------------------------------------------------------------- dashboard: orders
 create or replace function public.order_counts() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_object_agg(status, n) from (select status::text, count(*) n from public.online_orders where created_at > now() - interval '90 days' or status not in ('delivered', 'cancelled', 'returned') group by status) t
+  select jsonb_object_agg(status, n) from (select status::text, count(*) n from public.online_orders
+    where (created_at > now() - interval '90 days' or status not in ('delivered', 'cancelled', 'returned'))
+      and (public.has_perm('orders.manage') or public.has_perm('orders.enter') or public.has_perm('deliveries.manage') or public.has_perm('reports.sales'))
+    group by status) t
 $$;
 
 -- ---------------------------------------------------------------- triggers, RLS, grants

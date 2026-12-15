@@ -10,6 +10,8 @@ interface Item { to: string; label: string; icon: string; perm?: string | string
 export const NAV: Item[] = [
   { to: "/manage", label: "Dashboard", icon: "home", end: true, mobile: true },
   { to: "/manage/pos", label: "Sell (POS)", icon: "cart", perm: "sales.record", mobile: true },
+  { to: "/manage/orders", label: "Orders", icon: "bag", perm: ["orders.manage", "orders.enter", "deliveries.manage", "reports.sales"], mobile: true },
+  { to: "/manage/deliveries", label: "Deliveries", icon: "truck", perm: "deliveries.manage" },
   { to: "/manage/sales", label: "Sales", icon: "receipt", perm: ["sales.record", "sales.view_all", "reports.sales"] },
   { to: "/manage/products", label: "Products", icon: "tag", perm: ["products.create", "products.edit", "inventory.view", "sales.record"], mobile: true },
   { to: "/manage/inventory", label: "Inventory", icon: "box", perm: "inventory.view" },
@@ -21,6 +23,7 @@ export const NAV: Item[] = [
   { to: "/manage/users", label: "Users & permissions", icon: "lock", perm: "users.manage" },
   { to: "/manage/settings", label: "Settings", icon: "settings", perm: ["settings.manage", "categories.manage"] },
   { to: "/manage/audit", label: "Audit log", icon: "audit", perm: "audit.view" },
+  { to: "/", label: "View online shop", icon: "globe" },
   { to: "/manage/profile", label: "My profile", icon: "user" },
 ];
 

@@ -12,6 +12,9 @@ export default function Dashboard() {
   const { user, isCeo, business, can } = useAuth();
   const [s, setS] = useState<Summary | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [orders, setOrders] = useState<Record<string, number> | null>(null);
+  const seeOrders = can("orders.manage") || can("orders.enter") || can("deliveries.manage");
+  useEffect(() => { if (seeOrders) void supabase.rpc("order_counts").then(({ data }) => setOrders((data as Record<string, number>) ?? {})); }, [seeOrders]);
   useEffect(() => { supabase.rpc("dashboard_summary").then(({ data, error }) => { if (error) setErr(errMsg(error)); else setS(data as Summary); }); }, []);
 
   const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Africa/Accra", hour: "2-digit", hour12: false }));
@@ -30,6 +33,17 @@ export default function Dashboard() {
             <Stat label="Active users" value={s.users_active} />
             <Stat label="Product categories" value={s.categories_active} />
           </div>
+          {orders ? (
+            <section>
+              <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Orders</h2><Link to="/manage/orders" className="text-sm text-blush-700 underline">Open orders</Link></div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label="New" value={num(orders.new ?? 0)} tone={orders.new ? "rose" : "default"} />
+                <Stat label="Payment to check" value={num(orders.awaiting_confirmation ?? 0)} tone={orders.awaiting_confirmation ? "warn" : "default"} />
+                <Stat label="Confirmed / preparing" value={num((orders.confirmed ?? 0) + (orders.processing ?? 0))} />
+                <Stat label="Ready / on the way" value={num((orders.ready_for_pickup ?? 0) + (orders.dispatched ?? 0))} />
+              </div>
+            </section>
+          ) : null}
           {s.inventory ? (
             <section>
               <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Inventory</h2><Link to="/manage/inventory" className="text-sm text-blush-700 underline">Open inventory</Link></div>
