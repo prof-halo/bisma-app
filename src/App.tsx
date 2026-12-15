@@ -5,31 +5,39 @@ import Login from "./pages/Login";
 import Setup from "./pages/Setup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
-import Layout from "./pages/manage/Layout";
-import Dashboard from "./pages/manage/Dashboard";
-import Notifications from "./pages/manage/Notifications";
-import Users from "./pages/manage/Users";
-import Settings from "./pages/manage/Settings";
-import Audit from "./pages/manage/Audit";
-import Profile from "./pages/manage/Profile";
-import Products from "./pages/manage/Products";
-import ProductForm from "./pages/manage/ProductForm";
-import ProductDetail from "./pages/manage/ProductDetail";
-import Inventory from "./pages/manage/Inventory";
-import POS from "./pages/manage/POS";
-import Payments from "./pages/manage/Payments";
-import { SaleDetail, SalesList } from "./pages/manage/Sales";
-import { CustomerDetail, CustomersList } from "./pages/manage/Customers";
-import { PurchaseDetail, PurchaseForm, PurchasesList, Suppliers } from "./pages/manage/Purchases";
-import { Deliveries, OrderDetail, OrderEntry, OrdersList } from "./pages/manage/Orders";
 import { StoreProvider } from "./store/data";
 import StoreLayout from "./store/StoreLayout";
 import { Catalogue, Home, ProductPage } from "./store/Shop";
 import { Cart, Checkout, OrderStatus, TrackForm } from "./store/Checkout";
-import Expenses from "./pages/manage/Expenses";
-import Reports from "./pages/manage/Reports";
-import Marketing from "./pages/manage/Marketing";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
+const Layout = lazy(() => import("./pages/manage/Layout"));
+const Dashboard = lazy(() => import("./pages/manage/Dashboard"));
+const Notifications = lazy(() => import("./pages/manage/Notifications"));
+const Users = lazy(() => import("./pages/manage/Users"));
+const Settings = lazy(() => import("./pages/manage/Settings"));
+const Audit = lazy(() => import("./pages/manage/Audit"));
+const Profile = lazy(() => import("./pages/manage/Profile"));
+const Products = lazy(() => import("./pages/manage/Products"));
+const ProductForm = lazy(() => import("./pages/manage/ProductForm"));
+const ProductDetail = lazy(() => import("./pages/manage/ProductDetail"));
+const Inventory = lazy(() => import("./pages/manage/Inventory"));
+const POS = lazy(() => import("./pages/manage/POS"));
+const Payments = lazy(() => import("./pages/manage/Payments"));
+const SaleDetail = lazy(() => import("./pages/manage/Sales").then((m) => ({ default: m.SaleDetail })));
+const SalesList = lazy(() => import("./pages/manage/Sales").then((m) => ({ default: m.SalesList })));
+const CustomerDetail = lazy(() => import("./pages/manage/Customers").then((m) => ({ default: m.CustomerDetail })));
+const CustomersList = lazy(() => import("./pages/manage/Customers").then((m) => ({ default: m.CustomersList })));
+const PurchaseDetail = lazy(() => import("./pages/manage/Purchases").then((m) => ({ default: m.PurchaseDetail })));
+const PurchaseForm = lazy(() => import("./pages/manage/Purchases").then((m) => ({ default: m.PurchaseForm })));
+const PurchasesList = lazy(() => import("./pages/manage/Purchases").then((m) => ({ default: m.PurchasesList })));
+const Suppliers = lazy(() => import("./pages/manage/Purchases").then((m) => ({ default: m.Suppliers })));
+const Deliveries = lazy(() => import("./pages/manage/Orders").then((m) => ({ default: m.Deliveries })));
+const OrderDetail = lazy(() => import("./pages/manage/Orders").then((m) => ({ default: m.OrderDetail })));
+const OrderEntry = lazy(() => import("./pages/manage/Orders").then((m) => ({ default: m.OrderEntry })));
+const OrdersList = lazy(() => import("./pages/manage/Orders").then((m) => ({ default: m.OrdersList })));
+const Expenses = lazy(() => import("./pages/manage/Expenses"));
+const Reports = lazy(() => import("./pages/manage/Reports"));
+const Marketing = lazy(() => import("./pages/manage/Marketing"));
 
 function Need({ perm, children }: { perm: string | string[]; children: ReactNode }) {
   const { can } = useAuth();
@@ -44,6 +52,7 @@ export default function App() {
   return (
     <>
       <IdleGuard />
+      <Suspense fallback={<div className="pt-24"><Spinner /></div>}>
       <Routes>
         <Route element={<StoreProvider><StoreLayout /></StoreProvider>}>
           <Route path="/" element={<Home />} />
@@ -91,6 +100,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 }
