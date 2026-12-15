@@ -16,7 +16,11 @@ Built on the same foundation as the Leo-Ahema Ventures app:
 | `supabase/migrations/` | Database schema, permissions, RLS and business functions, in order |
 | `supabase/functions/admin-users/` | Create employees, reset passwords, activate/deactivate, first CEO setup |
 | `supabase/tests/` | SQL tests run against a throwaway local Postgres (`npm run test:db`) |
+| `supabase/functions/paystack-webhook/` | Card / MoMo gateway webhook. **Not configured or tested** (needs Paystack keys) |
+| `supabase/cron.sql` | Hourly order expiry and daily expiry / supplier-due alerts (run once after enabling pg_cron) |
+| `src/store/` | Public online shop: catalogue, product page, cart, checkout, order tracking |
 | `src/pages/manage/` | Management dashboard (CEO and employee) |
+| `src/lib/exports.ts` | Excel and PDF exports (libraries load only when used) |
 | `src/lib/auth.tsx` | Session, permissions, automatic sign-out after inactivity |
 
 ## Roles and permissions
@@ -35,18 +39,51 @@ admin, audit log, settings) are off for employees by default.
 4. In Supabase Auth settings: set the Site URL to the live app URL and add `<site>/reset-password` to the redirect URLs.
 5. Copy `.env.example` to `.env` (local) or set the same variables in Netlify, then `npm install && npm run build`.
 6. Open the app, choose **create the CEO account**, enter the setup code. Then add the employee in *Users & permissions*.
+7. In *Settings*: business phone, WhatsApp, address, the MoMo number and name customers pay to, optional bank details,
+   delivery fee, how long unpaid website orders hold stock, and the expense amount above which the CEO must approve.
+8. Enable the `pg_cron` extension and run `supabase/cron.sql` once, so unpaid website orders are released after the hold time
+   and expiry / supplier-due alerts are raised daily.
+
+## What works without any extra service
+
+- Shop sales (POS) with cash, MoMo, bank and card recorded manually, split payments, credit, receipts (print, share, WhatsApp).
+- Online orders: the customer pays by MoMo or bank transfer and sends the transaction ID; the CEO checks the statement and
+  confirms it in *Payments*. An order is never marked paid because a customer reached a page.
+- In-app notifications (bell in the dashboard) for low stock, new orders, payments to confirm, expenses to approve, failed deliveries.
+
+## Not configured yet
+
+- **Paystack** (card / MoMo collected automatically): the webhook code exists but has not been connected or tested. It needs
+  `PAYSTACK_SECRET_KEY` as a Supabase secret, the function deployed, its URL added in the Paystack dashboard, and a test payment.
+  Until then the checkout offers MoMo / bank transfer with manual confirmation (and pay on delivery if allowed in Settings).
+- **SMS / email / WhatsApp messages sent by the system**: none are sent automatically. WhatsApp buttons open a pre-filled chat
+  on the staff member's or customer's own phone.
+
+## Money and stock rules (enforced in the database)
+
+- Stock changes only through recorded movements (sale, purchase receipt, adjustment, reservation, return). The ledger cannot be
+  edited or deleted; mistakes are reversed with a new movement. Stock can never go below zero.
+- Cost is the weighted average of purchase costs (including landed costs). Cost of goods sold is fixed at the moment of sale.
+- Website orders reserve stock immediately; it is released if the order is cancelled or not paid in time, and deducted once
+  when the order is completed (which also records the sale).
+- Profit and loss: revenue after discounts − cost of goods sold = gross profit; + delivery fees − approved expenses − stock
+  written off = net profit. Voided sales and voided or rejected expenses are left out.
+- Prices always come from the database; the browser cannot set its own price. Discounts and wholesale prices need permission.
 
 ## Tests
 
 `npm run test:db` creates a temporary Postgres, applies every migration over a small Supabase auth stand-in, and runs the
-SQL tests (permissions, RLS, audit trail, and later the stock and money rules).
+SQL tests: permissions, RLS on every table, audit trail, stock ledger and weighted-average cost, sales, credit, purchases,
+online orders and reservations, payments, expenses and profit and loss (218 checks).
+
+`npm run build` type-checks and builds the app.
 
 ## Phases
 
 1. Foundation — branding, auth, roles, permissions, RLS, audit, settings, dashboard shell ✅
-2. Products and inventory
-3. Sales (POS) and purchases
-4. Online storefront and orders
-5. Financial management
-6. Marketing and analytics
-7. Testing and deployment
+2. Products and inventory — variants, camera photos, stock ledger, adjustments with approval, valuation, alerts ✅
+3. Sales (POS) and purchases — receipts, split and credit payments, customers, suppliers, receiving, supplier payments ✅
+4. Online storefront and orders — shop, checkout, tracking, order centre, staff-entered orders, deliveries with proof ✅
+5. Financial management — expenses with approval, profit and loss, sales reports, debts, payables ✅
+6. Marketing and analytics — promotional images, revenue chart, Excel and PDF exports ✅
+7. Testing and deployment — database tests ✅; deployment waits for the Supabase project
