@@ -6,6 +6,7 @@ import { dateOnly, money, todayAccra } from "../../lib/format";
 import { cropToBlob, loadImage } from "../../lib/images";
 import { Alert, Empty, Field, Modal, PageHeader, Spinner, useToast } from "../../components/ui";
 import { METHODS, methodLabel } from "../../components/Payments";
+import { ExportButtons } from "../../components/ExportButtons";
 
 interface Expense { id: string; expense_no: string; category_id: string; expense_date: string; amount: number; method: string; payee: string | null; description: string; reference: string | null;
   receipt_path: string | null; status: string; recorded_by_name: string | null; decision_note: string | null; void_reason: string | null; expense_categories: { name: string } | null }
@@ -46,6 +47,10 @@ export default function Expenses() {
         <Field label="To"><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         <Field label="Category"><select className="input" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All</option>{((cats.data ?? []) as { id: string; name: string }[]).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
         <Field label="Status"><select className="input" value={st} onChange={(e) => setSt(e.target.value)}><option value="">All</option><option value="approved">Approved</option><option value="pending">Waiting approval</option><option value="rejected">Rejected</option><option value="voided">Voided</option></select></Field>
+        <ExportButtons build={() => ({ meta: { title: "Expenses", subtitle: `${dateOnly(from)} to ${dateOnly(to)}`, summary: [["Approved total", money(total)]] }, tables: [{ name: "Expenses", rows, columns: [
+          { header: "Date", value: (e: Expense) => dateOnly(e.expense_date) }, { header: "No", value: (e: Expense) => e.expense_no }, { header: "Category", value: (e: Expense) => e.expense_categories?.name },
+          { header: "Description", value: (e: Expense) => e.description }, { header: "Paid by", value: (e: Expense) => methodLabel(e.method) }, { header: "Payee", value: (e: Expense) => e.payee },
+          { header: "Status", value: (e: Expense) => e.status }, { header: "Recorded by", value: (e: Expense) => e.recorded_by_name }, { header: "Amount", value: (e: Expense) => e.amount, type: "money" }] }] })} landscape />
         <div className="ml-auto text-right"><div className="text-sm text-ink-soft">Approved in this view</div><div className="text-xl font-semibold">{money(total)}</div></div>
       </div>
       {list.loading ? <Spinner /> : list.error ? <Alert kind="error">{errMsg(list.error)}</Alert> : !rows.length ? <Empty title="No expenses in this period" /> : (

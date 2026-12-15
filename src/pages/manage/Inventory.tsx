@@ -5,8 +5,9 @@ import { useAuth } from "../../lib/auth";
 import { useQuery } from "../../lib/useData";
 import type { Adjustment, InventoryItem, StockStatus } from "../../lib/types";
 import { imageUrl } from "../../lib/images";
-import { dateOnly, dateTime, money, num } from "../../lib/format";
+import { dateOnly, dateTime, money, num, todayAccra } from "../../lib/format";
 import { Alert, Empty, Field, Modal, PageHeader, Spinner, Stat, useToast } from "../../components/ui";
+import { ExportButtons } from "../../components/ExportButtons";
 import { StockBadge } from "../../components/StockBadge";
 import { AdjustStock } from "../../components/AdjustStock";
 
@@ -187,6 +188,10 @@ function Valuation() {
   if (v.loading && !v.data) return <Spinner />;
   return (
     <>
+      <div className="mb-3 flex justify-end"><ExportButtons landscape build={() => ({ meta: { title: "Inventory valuation", subtitle: `As at ${todayAccra()}`, summary: [["At cost", money(sum("value_at_cost"))], ["At selling price", money(sum("value_at_retail"))], ["Potential gross profit", money(sum("potential_profit"))]] },
+        tables: [{ name: "Valuation", rows, columns: [{ header: "Product", value: (r: Row) => r.product_name }, { header: "Option", value: (r: Row) => r.variant_name }, { header: "Category", value: (r: Row) => r.category_name },
+          { header: "On hand", value: (r: Row) => r.on_hand, type: "number" }, { header: "Avg cost", value: (r: Row) => r.avg_cost, type: "money" }, { header: "Price", value: (r: Row) => r.retail_price, type: "money" },
+          { header: "Value at cost", value: (r: Row) => r.value_at_cost, type: "money" }, { header: "Value at price", value: (r: Row) => r.value_at_retail, type: "money" }] }] })} /></div>
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Inventory at cost" value={money(sum("value_at_cost"))} hint="Units on hand × weighted-average cost" />
         <Stat label="Inventory at selling price" value={money(sum("value_at_retail"))} hint="Units on hand × current selling price" tone="rose" />

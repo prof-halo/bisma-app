@@ -6,6 +6,7 @@ import { useQuery } from "../../lib/useData";
 import { dateOnly, money, num, todayAccra } from "../../lib/format";
 import { methodLabel } from "../../components/Payments";
 import { Alert, Empty, Field, PageHeader, Spinner, Stat } from "../../components/ui";
+import { ExportButtons } from "../../components/ExportButtons";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 export function presetRange(k: string): [string, string] {
@@ -46,8 +47,14 @@ export function ProfitLoss({ from, to }: { from: string; to: string }) {
   if (r.loading) return <Spinner />;
   if (r.error) return <Alert kind="error">{errMsg(r.error)}</Alert>;
   const p = r.data as PL;
+  const range = `${dateOnly(p.from)} to ${dateOnly(p.to)}`;
+  const lines: [string, number][] = [["Sales before discounts", p.gross_sales], ["Discounts given", -p.discounts], ["Revenue", p.revenue], ["Cost of goods sold", -p.cogs], ["Gross profit", p.gross_profit],
+    ["Delivery fees charged", p.delivery_income], ["Expenses", -p.expenses], ["Stock written off", -p.stock_losses], ["Stock found in counts", p.stock_gains], ["Net profit", p.net_profit]];
   return (
     <div className="space-y-4">
+      <div className="flex justify-end"><ExportButtons build={() => ({ meta: { title: "Profit and loss", subtitle: range, summary: [["Sales", String(p.sales_count)], ["Gross margin", p.gross_margin_pct != null ? `${p.gross_margin_pct}%` : "—"]] },
+        tables: [{ name: "Profit and loss", columns: [{ header: "Line", value: (x: [string, number]) => x[0] }, { header: "GH₵", value: (x: [string, number]) => x[1], type: "money" }], rows: lines },
+                 { name: "Expenses by category", columns: [{ header: "Category", value: (x: { category: string }) => x.category }, { header: "GH₵", value: (x: { amount: number }) => x.amount, type: "money" }], rows: p.expenses_by_category }] })} /></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Revenue (after discounts)" value={money(p.revenue)} hint={`${num(p.sales_count)} sales`} />
         <Stat label="Gross profit" value={money(p.gross_profit)} tone="rose" hint={p.gross_margin_pct != null ? `${p.gross_margin_pct}% margin` : undefined} />
@@ -99,7 +106,11 @@ export function SalesReport({ from, to }: { from: string; to: string }) {
   const max = Math.max(1, ...(d?.rows ?? []).map((x) => Number(x.revenue)));
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1">{GROUPS.map(([k, l]) => <button key={k} onClick={() => setG(k)} className={`rounded-full px-3 py-1.5 text-sm ${g === k ? "bg-ink text-white" : "bg-white ring-1 ring-cream-300"}`}>{l}</button>)}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap gap-1">{GROUPS.map(([k, l]) => <button key={k} onClick={() => setG(k)} className={`rounded-full px-3 py-1.5 text-sm ${g === k ? "bg-ink text-white" : "bg-white ring-1 ring-cream-300"}`}>{l}</button>)}</div>
+        <ExportButtons build={() => d ? { meta: { title: `Sales ${GROUPS.find((x) => x[0] === g)?.[1].toLowerCase()}`, subtitle: `${dateOnly(from)} to ${dateOnly(to)}`, summary: [["Total revenue", money(d.totals.revenue)], ...(d.show_cost ? [["Total profit", money(d.totals.profit)] as [string, string]] : [])] },
+          tables: [{ name: "Sales", rows: d.rows, columns: [{ header: g, value: (x: SalesRep["rows"][0]) => g === "payment" ? methodLabel(x.key) : x.key }, { header: "Sales", value: (x: SalesRep["rows"][0]) => x.sales, type: "number" },
+            ...(g !== "payment" ? [{ header: "Qty", value: (x: SalesRep["rows"][0]) => x.qty, type: "number" as const }] : []), { header: "Revenue", value: (x: SalesRep["rows"][0]) => x.revenue, type: "money" },
+            ...(d.show_cost ? [{ header: "Cost", value: (x: SalesRep["rows"][0]) => x.cogs, type: "money" as const }, { header: "Profit", value: (x: SalesRep["rows"][0]) => x.profit, type: "money" as const }] : [])] }] } : null} /></div>
       {r.loading ? <Spinner /> : r.error ? <Alert kind="error">{errMsg(r.error)}</Alert> : !d?.rows.length ? <Empty title="No sales in this period" /> : (
         <div className="card overflow-x-auto p-4">
           <table className="w-full text-sm">
@@ -126,6 +137,10 @@ export function Debts() {
   if (!rows.length) return <Empty title="No customer owes the shop money" />;
   return (
     <div className="space-y-3">
+      <div className="flex justify-end"><ExportButtons build={() => ({ meta: { title: "Customer debts", subtitle: `As at ${dateOnly(todayAccra())}`, summary: [["Total owed", money(sum("balance"))]] },
+        tables: [{ name: "Debts", rows, columns: [{ header: "Customer", value: (x: Debt) => x.name }, { header: "Phone", value: (x: Debt) => x.phone }, { header: "Oldest unpaid", value: (x: Debt) => dateOnly(x.oldest) },
+          { header: "Days", value: (x: Debt) => x.days, type: "number" }, { header: "0–30", value: (x: Debt) => x.b0_30, type: "money" }, { header: "31–60", value: (x: Debt) => x.b31_60, type: "money" },
+          { header: "61–90", value: (x: Debt) => x.b61_90, type: "money" }, { header: "90+", value: (x: Debt) => x.b90, type: "money" }, { header: "Total", value: (x: Debt) => x.balance, type: "money" }] }] })} landscape /></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5"><Stat label="Total owed" value={money(sum("balance"))} tone="rose" /><Stat label="0–30 days" value={money(sum("b0_30"))} /><Stat label="31–60 days" value={money(sum("b31_60"))} /><Stat label="61–90 days" value={money(sum("b61_90"))} tone={sum("b61_90") ? "warn" : "default"} /><Stat label="Over 90 days" value={money(sum("b90"))} tone={sum("b90") ? "bad" : "default"} /></div>
       <div className="card divide-y divide-cream-200">{rows.map((x) => {
         const wa = x.phone ? `https://wa.me/${x.phone.replace(/\D/g, "").replace(/^0/, "233")}?text=${encodeURIComponent(`Hello ${x.name}, a friendly reminder from BISMA that ${money(x.balance)} is outstanding on your account. Thank you.`)}` : null;
@@ -148,6 +163,9 @@ export function Payables() {
   const total = rows.reduce((a, x) => a + Number(x.balance), 0); const over = rows.filter((x) => x.overdue).reduce((a, x) => a + Number(x.balance), 0);
   return (
     <div className="space-y-3">
+      <div className="flex justify-end"><ExportButtons build={() => ({ meta: { title: "Owed to suppliers", subtitle: `As at ${dateOnly(todayAccra())}`, summary: [["Total owed", money(total)], ["Overdue", money(over)]] },
+        tables: [{ name: "Payables", rows, columns: [{ header: "Supplier", value: (x: Payable) => x.supplier }, { header: "Purchase", value: (x: Payable) => x.purchase_no }, { header: "Due", value: (x: Payable) => x.due_date ? dateOnly(x.due_date) : "" },
+          { header: "Total", value: (x: Payable) => x.total, type: "money" }, { header: "Paid", value: (x: Payable) => x.paid, type: "money" }, { header: "Balance", value: (x: Payable) => x.balance, type: "money" }] }] })} /></div>
       <div className="grid grid-cols-2 gap-3"><Stat label="Owed to suppliers" value={money(total)} tone="rose" /><Stat label="Overdue" value={money(over)} tone={over ? "bad" : "default"} /></div>
       <div className="card divide-y divide-cream-200">{rows.map((x) => <Link key={x.purchase_id} to={`/manage/purchases/${x.purchase_id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 hover:bg-cream-50">
         <div className="min-w-0 flex-1"><div className="font-medium">{x.supplier} · {x.purchase_no}</div><div className="text-xs text-ink-soft">Total {money(x.total)} · paid {money(x.paid)}{x.due_date ? ` · due ${dateOnly(x.due_date)}` : ""}</div></div>
