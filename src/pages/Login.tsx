@@ -1,0 +1,57 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { adminCall, errMsg, staffEmail, supabase } from "../lib/supabase";
+import { Alert, PasswordInput } from "../components/ui";
+import { signOut } from "../lib/auth";
+import AuthShell from "./AuthShell";
+
+export default function Login({ notice }: { notice?: string | null }) {
+  const [id, setId] = useState(() => localStorage.getItem("bisma_last_id") || "");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [needsCeo, setNeedsCeo] = useState(false);
+  const [out] = useState(() => { const r = sessionStorage.getItem("bisma_signed_out"); sessionStorage.removeItem("bisma_signed_out"); return r; });
+  const isEmail = id.includes("@");
+
+  useEffect(() => { adminCall<{ needsCeo: boolean }>("bootstrap_status").then((r) => setNeedsCeo(r.needsCeo)).catch(() => {}); }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setErr(null); setBusy(true);
+    const email = isEmail ? id.trim().toLowerCase() : staffEmail(id);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (error) {
+      setErr(/invalid/i.test(error.message) ? "Login ID/email or password is wrong." : /banned/i.test(error.message) ? "This account has been deactivated. Contact the CEO." : errMsg(error));
+      return;
+    }
+    localStorage.setItem("bisma_last_id", isEmail ? id.trim() : id.trim().toUpperCase());
+  }
+
+  const first = (localStorage.getItem("bisma_last_name") || "").split(" ")[0];
+  return (
+    <AuthShell>
+      <h1 className="font-serif text-2xl font-semibold">{first && id ? `Welcome back, ${first}` : "Sign in"}</h1>
+      <p className="mt-1 text-sm text-ink-soft">Staff use their Login ID. The CEO uses their email.</p>
+      <div className="mt-4 space-y-3">
+        {out === "idle_timeout" ? <Alert kind="warn">You were signed out after a period without activity.</Alert> : null}
+        {out === "sign_out" ? <Alert kind="ok">You have signed out.</Alert> : null}
+        {notice ? <Alert kind="error">{notice} <button className="underline" onClick={() => signOut()}>Sign out</button></Alert> : null}
+        {needsCeo ? <Alert>First-time setup: <Link className="font-semibold underline" to="/setup">create the CEO account</Link>.</Alert> : null}
+      </div>
+      <form onSubmit={submit} className="mt-4 space-y-4">
+        <label className="block"><span className="label">Login ID or email</span>
+          <input className="input" value={id} onChange={(e) => setId(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="e.g. EMP01 or you@email.com" required />
+        </label>
+        <label className="block"><span className="label">Password</span>
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </label>
+        {err ? <Alert kind="error">{err}</Alert> : null}
+        <button className="btn-primary w-full py-3 text-base" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      </form>
+      <p className="mt-5 text-center text-xs text-ink-soft">
+        Forgot your password? CEO: <Link to="/forgot-password" className="font-medium text-blush-700 underline">reset by email</Link>. Staff: ask the CEO.
+      </p>
+    </AuthShell>
+  );
+}

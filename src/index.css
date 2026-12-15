@@ -1,0 +1,27 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/playfair-display/700.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; }
+  h1, h2, h3 { @apply text-ink; }
+}
+@layer components {
+  .card { @apply rounded-2xl border border-cream-300/70 bg-white shadow-card; }
+  .input { @apply w-full rounded-xl border border-cream-300 bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-faint focus:border-blush-500 focus:outline-none focus:ring-2 focus:ring-blush-200 disabled:bg-cream-100; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink-soft; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-blush-600 text-white hover:bg-blush-700; }
+  .btn-secondary { @apply btn border border-cream-300 bg-white text-ink hover:bg-cream-100; }
+  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+  .btn-ghost { @apply btn text-ink-soft hover:bg-cream-200; }
+  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+}
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
