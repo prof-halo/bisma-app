@@ -9,6 +9,8 @@ interface Item { to: string; label: string; icon: string; perm?: string | string
 // Each phase adds its modules here; an item only shows when the user holds one of its permissions.
 export const NAV: Item[] = [
   { to: "/manage", label: "Dashboard", icon: "home", end: true, mobile: true },
+  { to: "/manage/products", label: "Products", icon: "tag", perm: ["products.create", "products.edit", "inventory.view", "sales.record"], mobile: true },
+  { to: "/manage/inventory", label: "Inventory", icon: "box", perm: "inventory.view" },
   { to: "/manage/notifications", label: "Notifications", icon: "bell", mobile: true },
   { to: "/manage/users", label: "Users & permissions", icon: "users", perm: "users.manage" },
   { to: "/manage/settings", label: "Settings", icon: "settings", perm: ["settings.manage", "categories.manage"] },

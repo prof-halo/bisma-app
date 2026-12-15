@@ -12,6 +12,10 @@ import Users from "./pages/manage/Users";
 import Settings from "./pages/manage/Settings";
 import Audit from "./pages/manage/Audit";
 import Profile from "./pages/manage/Profile";
+import Products from "./pages/manage/Products";
+import ProductForm from "./pages/manage/ProductForm";
+import ProductDetail from "./pages/manage/ProductDetail";
+import Inventory from "./pages/manage/Inventory";
 import type { ReactNode } from "react";
 
 function Need({ perm, children }: { perm: string | string[]; children: ReactNode }) {
@@ -41,6 +45,11 @@ export default function App() {
           <Route path="users" element={<Need perm="users.manage"><Users /></Need>} />
           <Route path="settings" element={<Need perm={["settings.manage", "categories.manage"]}><Settings /></Need>} />
           <Route path="audit" element={<Need perm="audit.view"><Audit /></Need>} />
+          <Route path="products" element={<Need perm={["products.create", "products.edit", "inventory.view", "sales.record"]}><Products /></Need>} />
+          <Route path="products/new" element={<Need perm="products.create"><ProductForm /></Need>} />
+          <Route path="products/:id" element={<Need perm={["products.create", "products.edit", "inventory.view", "sales.record"]}><ProductDetail /></Need>} />
+          <Route path="products/:id/edit" element={<Need perm="products.edit"><ProductForm /></Need>} />
+          <Route path="inventory/*" element={<Need perm="inventory.view"><Inventory /></Need>} />
           <Route path="*" element={<Navigate to="/manage" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -3,9 +3,10 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { errMsg, supabase } from "../../lib/supabase";
 import { Alert, PageHeader, Spinner, Stat } from "../../components/ui";
-import { dateTime } from "../../lib/format";
+import { dateTime, money, num } from "../../lib/format";
 
-interface Summary { users_active: number; categories_active: number; unread_notifications: number; can_see_financial: boolean }
+interface Inv { products: number; variants: number; units: number; low: number; critical: number; out: number; expiring: number; value_at_cost?: number; value_at_retail?: number; potential_profit?: number }
+interface Summary { users_active: number; categories_active: number; unread_notifications: number; can_see_financial: boolean; inventory: Inv | null; pending_adjustments: number | null }
 
 export default function Dashboard() {
   const { user, isCeo, business, can } = useAuth();
@@ -29,6 +30,25 @@ export default function Dashboard() {
             <Stat label="Active users" value={s.users_active} />
             <Stat label="Product categories" value={s.categories_active} />
           </div>
+          {s.inventory ? (
+            <section>
+              <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Inventory</h2><Link to="/manage/inventory" className="text-sm text-blush-700 underline">Open inventory</Link></div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label="Registered products" value={num(s.inventory.products)} hint={`${num(s.inventory.variants)} options`} />
+                <Stat label="Units in stock" value={num(s.inventory.units)} />
+                <Stat label="Low / critical" value={`${num(s.inventory.low)} / ${num(s.inventory.critical)}`} tone={s.inventory.low || s.inventory.critical ? "warn" : "default"} hint={<Link className="underline" to="/manage/inventory/low-stock">Low-stock list</Link>} />
+                <Stat label="Out of stock" value={num(s.inventory.out)} tone={s.inventory.out ? "bad" : "default"} hint={s.inventory.expiring ? `${s.inventory.expiring} expiring soon` : undefined} />
+              </div>
+              {s.inventory.value_at_cost !== undefined ? (
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <Stat label="Inventory at cost" value={money(s.inventory.value_at_cost)} />
+                  <Stat label="Inventory at selling price" value={money(s.inventory.value_at_retail)} tone="rose" />
+                  <Stat label="Potential gross profit" value={money(s.inventory.potential_profit)} tone="good" hint="Unsold stock — not yet earned" />
+                </div>
+              ) : null}
+              {s.pending_adjustments ? <div className="mt-3"><Link to="/manage/inventory/adjustments"><Alert kind="warn">{s.pending_adjustments} stock adjustment{s.pending_adjustments > 1 ? "s" : ""} waiting for your approval.</Alert></Link></div> : null}
+            </section>
+          ) : null}
           {isCeo ? (
             <div className="card p-5">
               <h2 className="font-serif text-lg font-semibold">Getting started</h2>
@@ -37,6 +57,7 @@ export default function Dashboard() {
                 <Step done={setupDone} to="/manage/settings">Add the shop's phone, WhatsApp number and address</Step>
                 <Step done={s.users_active > 1} to="/manage/users">Create your employee's login</Step>
                 <Step done={false} optional to="/manage/settings?tab=categories">Review product categories and add subcategories</Step>
+                <Step done={(s.inventory?.products ?? 0) > 0} to="/manage/products/new">Register your products with photos and opening stock</Step>
               </ol>
             </div>
           ) : (
