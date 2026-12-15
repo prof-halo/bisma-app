@@ -25,3 +25,9 @@
   .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
 }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+@media print {
+  body * { visibility: hidden; }
+  #receipt, #receipt * { visibility: visible; }
+  #receipt { position: absolute; left: 0; top: 0; max-width: 80mm; padding: 0; }
+  @page { margin: 4mm; }
+}

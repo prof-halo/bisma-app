@@ -9,13 +9,19 @@ interface Item { to: string; label: string; icon: string; perm?: string | string
 // Each phase adds its modules here; an item only shows when the user holds one of its permissions.
 export const NAV: Item[] = [
   { to: "/manage", label: "Dashboard", icon: "home", end: true, mobile: true },
+  { to: "/manage/pos", label: "Sell (POS)", icon: "cart", perm: "sales.record", mobile: true },
+  { to: "/manage/sales", label: "Sales", icon: "receipt", perm: ["sales.record", "sales.view_all", "reports.sales"] },
   { to: "/manage/products", label: "Products", icon: "tag", perm: ["products.create", "products.edit", "inventory.view", "sales.record"], mobile: true },
   { to: "/manage/inventory", label: "Inventory", icon: "box", perm: "inventory.view" },
-  { to: "/manage/notifications", label: "Notifications", icon: "bell", mobile: true },
-  { to: "/manage/users", label: "Users & permissions", icon: "users", perm: "users.manage" },
+  { to: "/manage/payments", label: "Payments", icon: "cash", perm: ["reports.financial", "orders.verify_payment"] },
+  { to: "/manage/customers", label: "Customers", icon: "users", perm: ["customers.manage", "customers.payments"] },
+  { to: "/manage/purchases", label: "Purchases", icon: "truck", perm: ["purchases.record", "suppliers.payments"] },
+  { to: "/manage/suppliers", label: "Suppliers", icon: "factory", perm: ["suppliers.manage", "purchases.record", "suppliers.payments"] },
+  { to: "/manage/notifications", label: "Notifications", icon: "bell" },
+  { to: "/manage/users", label: "Users & permissions", icon: "lock", perm: "users.manage" },
   { to: "/manage/settings", label: "Settings", icon: "settings", perm: ["settings.manage", "categories.manage"] },
   { to: "/manage/audit", label: "Audit log", icon: "audit", perm: "audit.view" },
-  { to: "/manage/profile", label: "My profile", icon: "user", mobile: true },
+  { to: "/manage/profile", label: "My profile", icon: "user" },
 ];
 
 export default function Layout() {

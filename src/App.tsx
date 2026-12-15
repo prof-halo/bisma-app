@@ -16,6 +16,11 @@ import Products from "./pages/manage/Products";
 import ProductForm from "./pages/manage/ProductForm";
 import ProductDetail from "./pages/manage/ProductDetail";
 import Inventory from "./pages/manage/Inventory";
+import POS from "./pages/manage/POS";
+import Payments from "./pages/manage/Payments";
+import { SaleDetail, SalesList } from "./pages/manage/Sales";
+import { CustomerDetail, CustomersList } from "./pages/manage/Customers";
+import { PurchaseDetail, PurchaseForm, PurchasesList, Suppliers } from "./pages/manage/Purchases";
 import type { ReactNode } from "react";
 
 function Need({ perm, children }: { perm: string | string[]; children: ReactNode }) {
@@ -49,6 +54,16 @@ export default function App() {
           <Route path="products/new" element={<Need perm="products.create"><ProductForm /></Need>} />
           <Route path="products/:id" element={<Need perm={["products.create", "products.edit", "inventory.view", "sales.record"]}><ProductDetail /></Need>} />
           <Route path="products/:id/edit" element={<Need perm="products.edit"><ProductForm /></Need>} />
+          <Route path="payments" element={<Need perm={["reports.financial", "orders.verify_payment"]}><Payments /></Need>} />
+          <Route path="pos" element={<Need perm="sales.record"><POS /></Need>} />
+          <Route path="sales" element={<Need perm={["sales.record", "sales.view_all", "reports.sales"]}><SalesList /></Need>} />
+          <Route path="sales/:id" element={<SaleDetail />} />
+          <Route path="customers" element={<Need perm={["customers.manage", "customers.payments"]}><CustomersList /></Need>} />
+          <Route path="customers/:id" element={<Need perm={["customers.manage", "customers.payments"]}><CustomerDetail /></Need>} />
+          <Route path="purchases" element={<Need perm={["purchases.record", "suppliers.payments"]}><PurchasesList /></Need>} />
+          <Route path="purchases/new" element={<Need perm="purchases.record"><PurchaseForm /></Need>} />
+          <Route path="purchases/:id" element={<Need perm={["purchases.record", "suppliers.payments"]}><PurchaseDetail /></Need>} />
+          <Route path="suppliers" element={<Need perm={["suppliers.manage", "purchases.record", "suppliers.payments"]}><Suppliers /></Need>} />
           <Route path="inventory/*" element={<Need perm="inventory.view"><Inventory /></Need>} />
           <Route path="*" element={<Navigate to="/manage" replace />} />
         </Route>

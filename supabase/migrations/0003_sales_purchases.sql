@@ -210,6 +210,16 @@ left join public.purchases pu on pu.supplier_id = su.id and pu.status <> 'cancel
 left join public.purchase_balances b on b.purchase_id = pu.id
 group by su.id;
 
+-- Computed fields for the API: select("*, amount_paid, balance") on sales / purchases.
+create or replace function public.amount_paid(s public.sales) returns numeric language sql stable security definer set search_path = public as $$
+  select coalesce(sum(a.amount), 0) from public.payment_allocations a join public.payments p on p.id = a.payment_id where a.sale_id = s.id and p.status = 'confirmed' $$;
+create or replace function public.balance(s public.sales) returns numeric language sql stable security definer set search_path = public as $$
+  select case when s.status = 'voided' then 0 else s.total - public.amount_paid(s) end $$;
+create or replace function public.amount_paid(pu public.purchases) returns numeric language sql stable security definer set search_path = public as $$
+  select coalesce(sum(a.amount), 0) from public.payment_allocations a join public.payments p on p.id = a.payment_id where a.purchase_id = pu.id and p.status = 'confirmed' $$;
+create or replace function public.balance(pu public.purchases) returns numeric language sql stable security definer set search_path = public as $$
+  select case when pu.status = 'cancelled' then 0 else pu.total - public.amount_paid(pu) end $$;
+
 -- ---------------------------------------------------------------- helpers
 create or replace function public.sale_balance(p_sale uuid) returns numeric
 language sql stable security definer set search_path = public as $$
@@ -590,7 +600,7 @@ create policy sale_items_read on public.sale_items for select to authenticated u
 grant select on public.sales, public.sale_items, public.sale_balances to authenticated;
 
 create policy payments_read on public.payments for select to authenticated using (
-  public.has_perm('reports.financial') or recorded_by = auth.uid()
+  public.has_perm('reports.financial') or public.has_perm('orders.verify_payment') or recorded_by = auth.uid()
   or (direction = 'in' and (public.has_perm('customers.payments') or public.has_perm('sales.view_all')))
   or (direction = 'out' and public.has_perm('suppliers.payments')));
 create policy allocations_read on public.payment_allocations for select to authenticated using (exists (select 1 from public.payments p where p.id = payment_id));
@@ -606,7 +616,8 @@ revoke execute on all functions in schema public from public, anon;
 grant execute on function public.upsert_customer(jsonb), public.void_sale(uuid, text),
   public.record_customer_payment(uuid, numeric, text, text, uuid, text, boolean), public.confirm_payment(uuid), public.reverse_payment(uuid, text),
   public.create_purchase(jsonb), public.receive_purchase(uuid, jsonb, text), public.cancel_purchase(uuid, text), public.record_supplier_payment(uuid, numeric, text, text, text),
-  public.sale_receipt(uuid), public.sale_balance(uuid), public.purchase_open(uuid), public.clean_method(text) to authenticated;
+  public.sale_receipt(uuid), public.sale_balance(uuid), public.amount_paid(public.sales), public.balance(public.sales),
+  public.amount_paid(public.purchases), public.balance(public.purchases), public.purchase_open(uuid), public.clean_method(text) to authenticated;
 revoke execute on function public.complete_sale(jsonb, boolean) from authenticated;
 revoke execute on function public.check_supplier_due_alerts() from public, anon, authenticated;
 -- the only sale entry point for the POS (orders call complete_sale internally)

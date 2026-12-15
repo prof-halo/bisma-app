@@ -119,3 +119,7 @@ select tests.ok((select subtotal = 44 and discount_total = 4 and total = 40 from
 select public.update_product(current_setting('t.p')::uuid, jsonb_build_object('variants', jsonb_build_array(jsonb_build_object('id', current_setting('t.v'), 'retail_price', 30))));
 select tests.ok((select unit_price from public.sale_items where sale_id = current_setting('t.s2')::uuid) = 25, 'old sale keeps its price after price change');
 select tests.as_admin();
+select tests.as_user('00000000-0000-0000-0000-0000000000c1');
+select tests.ok((select public.balance(s) from public.sales s where id = current_setting('t.s2')::uuid) = 0 and (select public.amount_paid(s) from public.sales s where id = current_setting('t.s2')::uuid) = 200, 'computed balance / amount_paid on sales');
+select tests.ok((select public.balance(p) from public.purchases p where id = current_setting('t.po')::uuid) = 50, 'computed balance on purchases');
+select tests.as_admin();
