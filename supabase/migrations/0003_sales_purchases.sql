@@ -341,7 +341,7 @@ begin
   if paid < s.total and cust.id is null then
     raise exception 'GHS % is unpaid. Choose a customer to record it as credit, or record full payment.', s.total - paid;
   end if;
-  if paid < s.total and cust.credit_limit is not null then
+  if paid < s.total and cust.credit_limit is not null and not p_from_order then
     if (select coalesce(sum(balance), 0) from public.sale_balances b join public.sales x on x.id = b.sale_id where x.customer_id = cust.id) > cust.credit_limit then
       raise exception '% would go over their credit limit of GHS %.', cust.name, cust.credit_limit;
     end if;

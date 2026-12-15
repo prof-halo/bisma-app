@@ -194,12 +194,12 @@ begin
 
   if lvl.on_hand + p_qty < 0 then
     select name into pname from public.products where id = v.product_id;
-    raise exception 'Not enough stock for % (%): % available.', pname, v.name, lvl.on_hand - lvl.reserved using errcode = 'P0001';
+    raise exception 'Not enough stock for % (%): % available.', pname, v.name, trim_scale(lvl.on_hand - lvl.reserved) using errcode = 'P0001';
   end if;
   if lvl.reserved + p_reserved < 0 then raise exception 'Cannot release more stock than is reserved.'; end if;
   if lvl.reserved + p_reserved > lvl.on_hand + p_qty then
     select name into pname from public.products where id = v.product_id;
-    raise exception 'Not enough available stock for % (%): % available.', pname, v.name, lvl.on_hand - lvl.reserved using errcode = 'P0001';
+    raise exception 'Not enough available stock for % (%): % available.', pname, v.name, trim_scale(lvl.on_hand - lvl.reserved) using errcode = 'P0001';
   end if;
   if lvl.damaged + p_damaged < 0 then raise exception 'Cannot remove more damaged stock than is recorded.'; end if;
 
