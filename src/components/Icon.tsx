@@ -17,6 +17,8 @@ const P: Record<string, string> = {
   factory: "M2 20V8l6 4V8l6 4V4h8v16zM6 16h2M11 16h2M16 16h2",
   bag: "M6 7h12l1 14H5zM9 7a3 3 0 0 1 6 0",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  wallet: "M3 7h18v13H3zM3 7l3-4h12l3 4M16 13h2",
+  chart: "M3 3v18h18M7 15l4-4 3 3 6-6",
   box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 };
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof P | string; className?: string }) {

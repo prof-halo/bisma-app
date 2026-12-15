@@ -12,6 +12,8 @@ export default function Dashboard() {
   const { user, isCeo, business, can } = useAuth();
   const [s, setS] = useState<Summary | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [today, setToday] = useState<{ sales_count: number; revenue: number; cash_in: number; pending_payments: number; pending_expenses: number | null; profit?: { gross_profit: number; net_profit: number; expenses: number } } | null>(null);
+  useEffect(() => { void supabase.rpc("today_summary").then(({ data }) => setToday(data as typeof today)); }, []);
   const [orders, setOrders] = useState<Record<string, number> | null>(null);
   const seeOrders = can("orders.manage") || can("orders.enter") || can("deliveries.manage");
   useEffect(() => { if (seeOrders) void supabase.rpc("order_counts").then(({ data }) => setOrders((data as Record<string, number>) ?? {})); }, [seeOrders]);
@@ -33,6 +35,18 @@ export default function Dashboard() {
             <Stat label="Active users" value={s.users_active} />
             <Stat label="Product categories" value={s.categories_active} />
           </div>
+          {today ? (
+            <section>
+              <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Today</h2>{can("reports.sales") || can("reports.financial") ? <Link to="/manage/reports" className="text-sm text-blush-700 underline">Reports</Link> : null}</div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label="Sales today" value={money(today.revenue)} hint={`${num(today.sales_count)} sales`} tone="rose" />
+                <Stat label="Money received" value={money(today.cash_in)} />
+                {today.profit ? <><Stat label="Gross profit today" value={money(today.profit.gross_profit)} /><Stat label="Net profit today" value={money(today.profit.net_profit)} tone={today.profit.net_profit >= 0 ? "good" : "bad"} hint={`after ${money(today.profit.expenses)} expenses`} /></> : null}
+                {today.pending_payments ? <Stat label="Payments to confirm" value={num(today.pending_payments)} tone="warn" hint={<Link className="underline" to="/manage/payments">Open</Link>} /> : null}
+                {today.pending_expenses ? <Stat label="Expenses to approve" value={num(today.pending_expenses)} tone="warn" hint={<Link className="underline" to="/manage/expenses">Open</Link>} /> : null}
+              </div>
+            </section>
+          ) : null}
           {orders ? (
             <section>
               <div className="mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Orders</h2><Link to="/manage/orders" className="text-sm text-blush-700 underline">Open orders</Link></div>

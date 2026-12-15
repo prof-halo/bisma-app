@@ -46,7 +46,10 @@ function BusinessTab({ toast }: T) {
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null);
     const keys = ["business_name", "short_name", "tagline", "phone", "whatsapp", "email", "address", "receipt_footer", "critical_stock_ratio", "expiry_alert_days", "session_idle_minutes", "allow_pay_on_delivery", "default_delivery_fee", "momo_number", "momo_name", "bank_details", "order_hold_hours", "max_order_qty"];
-    const { error } = await supabase.rpc("update_business_settings", { p: Object.fromEntries(keys.map((k) => [k, f![k]])) });
+    const { error: e1 } = await supabase.rpc("update_business_settings", { p: Object.fromEntries(keys.map((k) => [k, f![k]])) });
+    const lim = f!.expense_approval_limit;
+    const { error: e2 } = e1 ? { error: null } : await supabase.rpc("update_expense_settings", { p_limit: lim === "" || lim == null ? null : Number(lim) });
+    const error = e1 ?? e2;
     setBusy(false);
     if (error) setErr(errMsg(error)); else { toast("Settings saved"); void refresh(); }
   }
@@ -65,6 +68,7 @@ function BusinessTab({ toast }: T) {
       <Field label="Sign out after inactivity (minutes)"><input className="input" type="number" min="5" max="240" value={String(f.session_idle_minutes)} onChange={s("session_idle_minutes")} /></Field>
       <Field label="Default delivery fee (GHS)"><input className="input" type="number" min="0" step="0.5" value={String(f.default_delivery_fee)} onChange={s("default_delivery_fee")} /></Field>
       <label className="flex items-center gap-3 sm:col-span-2"><input type="checkbox" className="h-5 w-5 accent-blush-600" checked={!!f.allow_pay_on_delivery} onChange={(e) => setF({ ...f, allow_pay_on_delivery: e.target.checked })} /><span className="text-sm">Allow payment on delivery for online orders</span></label>
+      <Field label="Expenses above this need CEO approval (GH₵)" hint="Leave empty if staff expenses never need approval."><input className="input" type="number" min="0" step="1" value={f.expense_approval_limit == null ? "" : String(f.expense_approval_limit)} onChange={s("expense_approval_limit")} /></Field>
       <div className="sm:col-span-2 pt-2 font-semibold text-ink">Online shop payments</div>
       <Field label="Mobile Money number customers pay to"><input className="input" value={String(f.momo_number ?? "")} onChange={s("momo_number")} /></Field>
       <Field label="Name on the MoMo account"><input className="input" value={String(f.momo_name ?? "")} onChange={s("momo_name")} /></Field>

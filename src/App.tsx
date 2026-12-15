@@ -26,6 +26,8 @@ import { StoreProvider } from "./store/data";
 import StoreLayout from "./store/StoreLayout";
 import { Catalogue, Home, ProductPage } from "./store/Shop";
 import { Cart, Checkout, OrderStatus, TrackForm } from "./store/Checkout";
+import Expenses from "./pages/manage/Expenses";
+import Reports from "./pages/manage/Reports";
 import type { ReactNode } from "react";
 
 function Need({ perm, children }: { perm: string | string[]; children: ReactNode }) {
@@ -80,6 +82,8 @@ export default function App() {
           <Route path="orders/new" element={<Need perm="orders.enter"><OrderEntry /></Need>} />
           <Route path="orders/:id" element={<Need perm={["orders.manage", "orders.enter", "deliveries.manage", "reports.sales"]}><OrderDetail /></Need>} />
           <Route path="deliveries" element={<Need perm="deliveries.manage"><Deliveries /></Need>} />
+          <Route path="expenses" element={<Need perm={["expenses.record", "expenses.view_all", "expenses.approve"]}><Expenses /></Need>} />
+          <Route path="reports" element={<Need perm={["reports.financial", "reports.sales", "customers.payments", "suppliers.payments"]}><Reports /></Need>} />
           <Route path="inventory/*" element={<Need perm="inventory.view"><Inventory /></Need>} />
           <Route path="*" element={<Navigate to="/manage" replace />} />
         </Route>

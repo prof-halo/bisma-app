@@ -19,6 +19,8 @@ export const NAV: Item[] = [
   { to: "/manage/customers", label: "Customers", icon: "users", perm: ["customers.manage", "customers.payments"] },
   { to: "/manage/purchases", label: "Purchases", icon: "truck", perm: ["purchases.record", "suppliers.payments"] },
   { to: "/manage/suppliers", label: "Suppliers", icon: "factory", perm: ["suppliers.manage", "purchases.record", "suppliers.payments"] },
+  { to: "/manage/expenses", label: "Expenses", icon: "wallet", perm: ["expenses.record", "expenses.view_all", "expenses.approve"] },
+  { to: "/manage/reports", label: "Reports", icon: "chart", perm: ["reports.financial", "reports.sales", "customers.payments", "suppliers.payments"] },
   { to: "/manage/notifications", label: "Notifications", icon: "bell" },
   { to: "/manage/users", label: "Users & permissions", icon: "lock", perm: "users.manage" },
   { to: "/manage/settings", label: "Settings", icon: "settings", perm: ["settings.manage", "categories.manage"] },
