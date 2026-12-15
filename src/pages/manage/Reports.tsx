@@ -7,6 +7,7 @@ import { dateOnly, money, num, todayAccra } from "../../lib/format";
 import { methodLabel } from "../../components/Payments";
 import { Alert, Empty, Field, PageHeader, Spinner, Stat } from "../../components/ui";
 import { ExportButtons } from "../../components/ExportButtons";
+import { ColumnChart } from "../../components/ColumnChart";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 export function presetRange(k: string): [string, string] {
@@ -113,6 +114,9 @@ export function SalesReport({ from, to }: { from: string; to: string }) {
             ...(d.show_cost ? [{ header: "Cost", value: (x: SalesRep["rows"][0]) => x.cogs, type: "money" as const }, { header: "Profit", value: (x: SalesRep["rows"][0]) => x.profit, type: "money" as const }] : [])] }] } : null} /></div>
       {r.loading ? <Spinner /> : r.error ? <Alert kind="error">{errMsg(r.error)}</Alert> : !d?.rows.length ? <Empty title="No sales in this period" /> : (
         <div className="card overflow-x-auto p-4">
+          {(g === "day" || g === "month") && d.rows.length > 1 ? <div className="mb-4"><div className="mb-1 text-sm font-medium text-ink-soft">Revenue {g === "day" ? "per day" : "per month"}</div>
+            <ColumnChart tip={money} label={`Revenue ${g === "day" ? "per day" : "per month"}`} format={(n) => (n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(Math.round(n)))}
+              data={d.rows.map((x) => ({ key: x.key, value: Number(x.revenue), label: g === "day" ? new Date(x.key + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : new Date(x.key + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }) }))} /></div> : null}
           <table className="w-full text-sm">
             <thead><tr className="text-left text-ink-soft"><th className="py-2">{GROUPS.find((x) => x[0] === g)?.[1].replace("By ", "")}</th><th className="text-right">{g === "payment" ? "Payments" : "Sales"}</th>{g !== "payment" ? <th className="text-right">Qty</th> : null}<th className="text-right">Revenue</th>{d.show_cost ? <><th className="text-right">Cost</th><th className="text-right">Profit</th></> : null}<th className="hidden w-1/4 sm:table-cell"></th></tr></thead>
             <tbody>{d.rows.map((x) => <tr key={x.key} className="border-t border-cream-200">
