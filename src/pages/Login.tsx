@@ -37,7 +37,7 @@ export default function Login({ notice }: { notice?: string | null }) {
         {out === "idle_timeout" ? <Alert kind="warn">You were signed out after a period without activity.</Alert> : null}
         {out === "sign_out" ? <Alert kind="ok">You have signed out.</Alert> : null}
         {notice ? <Alert kind="error">{notice} <button className="underline" onClick={() => signOut()}>Sign out</button></Alert> : null}
-        {needsCeo ? <Alert>First-time setup: <Link className="font-semibold underline" to="/setup">create the CEO account</Link>.</Alert> : null}
+        {needsCeo ? <Alert>First-time setup: <Link className="font-semibold underline" to="/setup">create the Administrator account</Link>.</Alert> : null}
       </div>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <label className="block"><span className="label">Login ID or email</span>

@@ -25,8 +25,10 @@ Built on the same foundation as the Leo-Ahema Ventures app:
 
 ## Roles and permissions
 
-Two roles exist: **CEO** (every permission) and **Employee** (shop operations only). The CEO can grant or remove any
-individual permission per employee in *Users & permissions*. Permissions are enforced in the database (`has_perm()` in
+Three roles exist: **Administrator** (every permission; the first account, made with the setup code), **CEO** (the business
+owner: every business screen, report and approval, but not user accounts, permissions or system settings) and **Employee**
+(shop operations only). The Administrator creates CEO and employee logins and can grant or remove any individual permission
+per person in *Users & permissions*. Permissions are enforced in the database (`has_perm()` in
 RLS policies and functions), not only in the screens. Sensitive permissions (cost prices, profit, expenses totals, user
 admin, audit log, settings) are off for employees by default.
 
@@ -38,7 +40,7 @@ admin, audit log, settings) are off for employees by default.
    `update business_settings set setup_code_hash = encode(digest('YOUR-CODE', 'sha256'), 'hex') where id = 1;`
 4. In Supabase Auth settings: set the Site URL to the live app URL and add `<site>/reset-password` to the redirect URLs.
 5. Copy `.env.example` to `.env` (local) or set the same variables in Netlify, then `npm install && npm run build`.
-6. Open the app, choose **create the CEO account**, enter the setup code. Then add the employee in *Users & permissions*.
+6. Open the app, choose **create the Administrator account**, enter the setup code. Then add the CEO and employee logins in *Users & permissions*.
 7. In *Settings*: business phone, WhatsApp, address, the MoMo number and name customers pay to, optional bank details,
    delivery fee, how long unpaid website orders hold stock, and the expense amount above which the CEO must approve.
 8. Enable the `pg_cron` extension and run `supabase/cron.sql` once, so unpaid website orders are released after the hold time

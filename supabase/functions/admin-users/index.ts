@@ -1,6 +1,6 @@
 // BISMA account management. Runs on the server with the service-role key, which never reaches the browser.
-// - bootstrap_status / bootstrap_ceo: one-time creation of the first CEO account, protected by a setup code.
-// - create_employee, reset_password, set_active: need the users.manage permission (checked in the database).
+// - bootstrap_status / bootstrap_ceo: one-time creation of the first Administrator account, protected by a setup code.
+// - create_employee (Employee or CEO), reset_password, set_active: need the users.manage permission (checked in the database).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -49,12 +49,12 @@ Deno.serve(async (req) => {
 
   try {
     if (action === "bootstrap_status") {
-      const { count } = await admin.from("users").select("id", { count: "exact", head: true }).eq("role_id", "ceo");
+      const { count } = await admin.from("users").select("id", { count: "exact", head: true }).eq("role_id", "admin");
       return json({ needsCeo: (count ?? 0) === 0 });
     }
     if (action === "bootstrap_ceo") {
-      const { count } = await admin.from("users").select("id", { count: "exact", head: true }).eq("role_id", "ceo");
-      if ((count ?? 0) > 0) return json({ error: "The CEO account already exists." }, 403);
+      const { count } = await admin.from("users").select("id", { count: "exact", head: true }).eq("role_id", "admin");
+      if ((count ?? 0) > 0) return json({ error: "The Administrator account already exists." }, 403);
       const { data: s } = await admin.from("business_settings").select("setup_code_hash").eq("id", 1).single();
       const given = String(body.setup_code ?? "").trim().toUpperCase();
       if (!s?.setup_code_hash || (await sha256(given)) !== s.setup_code_hash) return json({ error: "The setup code is not correct." }, 403);
@@ -64,10 +64,10 @@ Deno.serve(async (req) => {
       const full_name = cleanName(body.full_name);
       const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
       if (error) throw error;
-      const { error: pErr } = await admin.from("users").insert({ id: data.user.id, login_code: "CEO", full_name, email, role_id: "ceo" });
+      const { error: pErr } = await admin.from("users").insert({ id: data.user.id, login_code: "ADMIN", full_name, email, role_id: "admin" });
       if (pErr) { await admin.auth.admin.deleteUser(data.user.id); throw pErr; }
       await admin.from("business_settings").update({ setup_code_hash: null }).eq("id", 1);
-      await audit(data.user.id, full_name, "user.bootstrap_ceo", data.user.id, `CEO account created for ${full_name}`);
+      await audit(data.user.id, full_name, "user.bootstrap_admin", data.user.id, `Administrator account created for ${full_name}`);
       return json({ ok: true });
     }
 
@@ -75,9 +75,9 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: who } = await admin.auth.getUser(jwt);
     if (!who?.user) return json({ error: "Please sign in again." }, 401);
-    if (!(await callerHas(jwt, "users.manage"))) return json({ error: "Only the CEO can manage user accounts." }, 403);
+    if (!(await callerHas(jwt, "users.manage"))) return json({ error: "Only the Administrator can manage user accounts." }, 403);
     const { data: me } = await admin.from("users").select("id, full_name").eq("id", who.user.id).single();
-    const myName = me?.full_name ?? "CEO";
+    const myName = me?.full_name ?? "Administrator";
 
     if (action === "create_employee") {
       const code = String(body.login_code ?? "").trim().toUpperCase();
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       const full_name = cleanName(body.full_name);
       const password = checkPassword(body.password);
       const role_id = String(body.role_id ?? "employee");
-      if (role_id !== "employee") throw new Error("New accounts start as Employee.");
+      if (role_id !== "employee" && role_id !== "ceo") throw new Error("New accounts are Employee or CEO.");
       const email = `${code.toLowerCase()}@${STAFF_DOMAIN}`;
       const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { login_code: code } });
       if (error) throw new Error(/already/i.test(error.message) ? "That Login ID is already used." : error.message);
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
         id: data.user.id, login_code: code, full_name, role_id, phone: body.phone ? String(body.phone).slice(0, 30) : null, created_by: who.user.id,
       });
       if (pErr) { await admin.auth.admin.deleteUser(data.user.id); throw pErr; }
-      await audit(who.user.id, myName, "user.create", data.user.id, `${myName} created employee account ${code} (${full_name})`);
+      await audit(who.user.id, myName, "user.create", data.user.id, `${myName} created ${role_id === "ceo" ? "CEO" : "employee"} account ${code} (${full_name})`);
       return json({ ok: true, id: data.user.id });
     }
 

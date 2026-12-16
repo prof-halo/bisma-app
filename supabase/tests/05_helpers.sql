@@ -16,5 +16,5 @@ grant execute on all functions in schema tests to anon, authenticated;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'ceo@test'), ('00000000-0000-0000-0000-0000000000e1', 'emp@staff.test');
 insert into public.users (id, login_code, full_name, role_id) values
-  ('00000000-0000-0000-0000-0000000000c1', 'CEO', 'Test CEO', 'ceo'),
+  ('00000000-0000-0000-0000-0000000000c1', 'CEO', 'Test Admin', 'admin'),
   ('00000000-0000-0000-0000-0000000000e1', 'EMP1', 'Test Employee', 'employee');

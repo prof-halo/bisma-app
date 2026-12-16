@@ -1,4 +1,5 @@
-export type RoleId = "ceo" | "employee";
+export type RoleId = "admin" | "ceo" | "employee";
+export const roleLabel = (r: string) => (r === "admin" ? "Administrator" : r === "ceo" ? "CEO" : "Employee");
 export interface AppUser {
   id: string; login_code: string; full_name: string; email: string | null; phone: string | null;
   role_id: RoleId; branch_id: string; active: boolean; last_login_at: string | null; created_at: string;

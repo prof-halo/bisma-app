@@ -4,7 +4,7 @@ import { adminCall, errMsg, supabase } from "../lib/supabase";
 import { Alert, Field, PasswordInput } from "../components/ui";
 import AuthShell from "./AuthShell";
 
-/** One-time creation of the CEO account, protected by the setup code given at installation. */
+/** One-time creation of the Administrator account, protected by the setup code given at installation. */
 export default function Setup() {
   const nav = useNavigate();
   const [f, setF] = useState({ setup_code: "", full_name: "", email: "", password: "", confirm: "" });
@@ -25,7 +25,7 @@ export default function Setup() {
   }
   return (
     <AuthShell>
-      <h1 className="font-serif text-2xl font-semibold">Create the CEO account</h1>
+      <h1 className="font-serif text-2xl font-semibold">Create the Administrator account</h1>
       <p className="mt-1 text-sm text-ink-soft">This is done once. You need the setup code you were given.</p>
       <form onSubmit={submit} className="mt-5 space-y-4">
         <Field label="Setup code"><input className="input uppercase tracking-widest" value={f.setup_code} onChange={set("setup_code")} required autoComplete="off" /></Field>
@@ -34,7 +34,7 @@ export default function Setup() {
         <Field label="Password" hint="At least 8 characters, with letters and numbers."><PasswordInput value={f.password} onChange={set("password")} required minLength={8} autoComplete="new-password" /></Field>
         <Field label="Confirm password"><PasswordInput value={f.confirm} onChange={set("confirm")} required autoComplete="new-password" /></Field>
         {err ? <Alert kind="error">{err}</Alert> : null}
-        <button className="btn-primary w-full py-3" disabled={busy}>{busy ? "Creating…" : "Create CEO account"}</button>
+        <button className="btn-primary w-full py-3" disabled={busy}>{busy ? "Creating…" : "Create Administrator account"}</button>
       </form>
       <p className="mt-4 text-center text-xs"><Link to="/login" className="text-blush-700 underline">Back to sign in</Link></p>
     </AuthShell>
