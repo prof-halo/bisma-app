@@ -1,0 +1,14 @@
+# Cloudflare Pages response headers (mirrors netlify.toml)
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(), microphone=()
+
+# Service worker must never be cached, so PWA updates reach users quickly
+/sw.js
+  Cache-Control: no-cache
+
+# Hashed build assets can be cached forever
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

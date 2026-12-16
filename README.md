@@ -4,7 +4,7 @@ Shop management and online store for **Bisma Baby and Mother Care Shop** (Ghana,
 
 Built on the same foundation as the Leo-Ahema Ventures app:
 
-- **Web app (installable PWA):** React 18 + TypeScript + Vite + Tailwind CSS. Hosted on Netlify (`npm run build` → `dist/`).
+- **Web app (installable PWA):** React 18 + TypeScript + Vite + Tailwind CSS. Hosted on Cloudflare Pages (`npm run build` → `dist/`). `netlify.toml` is kept for the old Netlify site.
 - **Backend:** Supabase — Postgres with row-level security on every table, business rules in database functions,
   Supabase Auth for logins, Supabase Storage for product photos, and the `admin-users` Edge Function for account management.
 - Only the Supabase URL and the publishable key are used in the browser. The service-role key lives only in the Edge Function.
@@ -37,12 +37,22 @@ admin, audit log, settings) are off for employees by default.
 3. Create a one-time setup code for the first CEO:
    `update business_settings set setup_code_hash = encode(digest('YOUR-CODE', 'sha256'), 'hex') where id = 1;`
 4. In Supabase Auth settings: set the Site URL to the live app URL and add `<site>/reset-password` to the redirect URLs.
-5. Copy `.env.example` to `.env` (local) or set the same variables in Netlify, then `npm install && npm run build`.
+5. Copy `.env.example` to `.env` (local) or set the same variables in the hosting dashboard, then `npm install && npm run build`.
 6. Open the app, choose **create the CEO account**, enter the setup code. Then add the employee in *Users & permissions*.
 7. In *Settings*: business phone, WhatsApp, address, the MoMo number and name customers pay to, optional bank details,
    delivery fee, how long unpaid website orders hold stock, and the expense amount above which the CEO must approve.
 8. Enable the `pg_cron` extension and run `supabase/cron.sql` once, so unpaid website orders are released after the hold time
    and expiry / supplier-due alerts are raised daily.
+
+## Hosting on Cloudflare Pages
+
+- Connect the GitHub repo in Cloudflare: *Workers & Pages → Create → Pages → Connect to Git*.
+- Framework preset **None** (or Vite), build command `npm run build`, output directory `dist`. Node 22 comes from `.node-version`.
+- Environment variables (Production and Preview): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_STAFF_LOGIN_DOMAIN`.
+  They are read at build time, so redeploy after changing them.
+- `public/_headers` sets the security headers. Client-side routes work without a redirect rule: Pages serves `index.html`
+  for unknown paths when the build has no `404.html`.
+- After the first deploy, add the `*.pages.dev` URL (or custom domain) as the Supabase Auth Site URL and redirect URL.
 
 ## What works without any extra service
 
