@@ -14,7 +14,7 @@ import { statusText } from "../../store/Checkout";
 export interface OrderRow {
   id: string; order_no: string; tracking_token: string; source: string; customer_id: string; customer_name: string; phone: string; email: string | null; fulfilment: "delivery" | "pickup";
   delivery_address: string | null; landmark: string | null; delivery_fee: number; subtotal: number; discount: number; total: number; payment_option: string; status: string;
-  customer_note: string | null; staff_note: string | null; sale_id: string | null; hold_until: string | null; created_at: string; order_paid?: number; order_pending?: number; order_balance?: number;
+  customer_note: string | null; staff_note: string | null; sale_id: string | null; hold_until: string | null; created_at: string; account_id?: string | null; order_paid?: number; order_pending?: number; order_balance?: number;
 }
 const TABS: [string, string, string[]][] = [
   ["open", "Needs action", ["new", "awaiting_confirmation", "confirmed", "processing"]],
@@ -45,7 +45,7 @@ export function OrdersList() {
   const rows = (list.data ?? []) as OrderRow[];
   return (
     <div>
-      <PageHeader title="Orders" subtitle="Website, WhatsApp, Facebook, Instagram and phone orders" actions={can("orders.enter") ? <Link to="/manage/orders/new" className="btn-primary">+ Enter an order</Link> : null} />
+      <PageHeader title="Orders" subtitle="Website, WhatsApp, Facebook, Instagram and phone orders" actions={<><Link to="/manage/requests" className="btn-secondary">Item requests</Link>{can("orders.enter") ? <Link to="/manage/orders/new" className="btn-primary">+ Enter an order</Link> : null}</>} />
       <div className="mb-3 flex flex-wrap gap-2">{TABS.map(([k, l, ss]) => { const n = ss.reduce((a, s) => a + (c[s] ?? 0), 0); return <button key={k} onClick={() => set("tab", k === "open" ? "" : k)} className={`rounded-full px-4 py-2 text-sm font-medium ${tab === k ? "bg-blush-600 text-white" : "bg-white text-ink-soft ring-1 ring-cream-300"}`}>{l}{n ? ` (${n})` : ""}</button>; })}</div>
       <div className="mb-4 flex flex-wrap gap-2">
         <input className="input max-w-xs" type="search" placeholder="Order no, name or phone" value={q} onChange={(e) => set("q", e.target.value)} />
@@ -56,7 +56,7 @@ export function OrdersList() {
           {rows.map((o) => (
             <Link key={o.id} to={`/manage/orders/${o.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 hover:bg-cream-50">
               <div className="w-28 font-mono text-sm font-semibold">{o.order_no}</div>
-              <div className="min-w-0 flex-1"><div className="font-medium">{o.customer_name}</div><div className="text-xs text-ink-soft">{o.phone} · {o.source} · {o.fulfilment} · {dateTime(o.created_at)}</div></div>
+              <div className="min-w-0 flex-1"><div className="font-medium">{o.customer_name}</div><div className="text-xs text-ink-soft">{o.phone} · {o.source}{o.account_id ? " (account)" : ""} · {o.fulfilment} · {dateTime(o.created_at)}</div></div>
               <OrderBadge s={o.status} />
               <div className="w-32 text-right"><div className="font-semibold">{money(o.total)}</div>
                 <div className={`text-xs ${Number(o.order_balance) > 0 ? "text-amber-700" : "text-emerald-700"}`}>{Number(o.order_balance) > 0 ? `Due ${money(o.order_balance)}` : "Paid"}{Number(o.order_pending) > 0 ? " · to check" : ""}</div></div>

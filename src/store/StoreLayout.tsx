@@ -1,9 +1,11 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { useStore, waLink } from "./data";
+import { useCustomer } from "../lib/customer";
 
 export default function StoreLayout() {
   const { cat, count } = useStore();
+  const { account } = useCustomer();
   const b = cat?.business;
   const wa = waLink(b?.whatsapp, "Hello BISMA, I have a question.");
   return (
@@ -13,7 +15,8 @@ export default function StoreLayout() {
           <Link to="/" aria-label="BISMA home"><Logo size="sm" /></Link>
           <nav className="flex items-center gap-1 text-sm font-medium">
             <NavLink to="/shop" className={({ isActive }) => `rounded-full px-3 py-2 ${isActive ? "bg-blush-100 text-blush-800" : "text-ink-soft hover:text-ink"}`}>Shop</NavLink>
-            <NavLink to="/login" className="rounded-full px-3 py-2 text-ink-soft hover:text-ink">Staff login</NavLink>
+            <NavLink to={account ? "/account" : "/account/sign-in"} className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-2 ${isActive ? "bg-blush-100 text-blush-800" : "text-ink-soft hover:text-ink"}`}>{account ? "Account" : "Sign in"}</NavLink>
+            <NavLink to="/login" className="hidden rounded-full px-3 py-2 text-ink-soft hover:text-ink sm:inline">Staff login</NavLink>
             <NavLink to="/cart" className="relative rounded-full bg-blush-600 px-4 py-2 text-white">Cart{count ? <span className="ml-1.5 rounded-full bg-white px-1.5 text-xs font-bold text-blush-700">{count}</span> : null}</NavLink>
           </nav>
         </div>

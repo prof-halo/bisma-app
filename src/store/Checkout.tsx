@@ -5,6 +5,7 @@ import { imageUrl } from "../lib/images";
 import { dateTime, money } from "../lib/format";
 import { Alert, Field, Spinner } from "../components/ui";
 import { useStore, waLink } from "./data";
+import { shop, useCustomer } from "../lib/customer";
 
 export function Cart() {
   const { cat, lines, setQty, subtotal } = useStore();
@@ -51,6 +52,12 @@ export function Checkout() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
+  const { account } = useCustomer();
+  // signed-in customers start with their saved details
+  useEffect(() => {
+    if (account) setF((x) => ({ ...x, customer_name: x.customer_name || account.full_name, phone: x.phone || account.phone, email: x.email || (account.email ?? ""),
+      delivery_address: x.delivery_address || (account.address ?? ""), landmark: x.landmark || (account.landmark ?? "") }));
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cat) return <div className="py-24"><Spinner /></div>;
   if (!lines.length) return <div className="py-24 text-center text-ink-soft">Your cart is empty. <Link to="/shop" className="underline">Shop</Link></div>;
   const b = cat.business;
@@ -72,6 +79,8 @@ export function Checkout() {
     sessionStorage.removeItem(REF_KEY);
     const r = data as { order_no: string; token: string };
     localStorage.setItem("bisma_last_order", JSON.stringify(r));
+    // keep it in the customer's account (needs the order's tracking code, which only this browser has)
+    if (account) await shop.rpc("claim_order", { p_order_no: r.order_no, p_token: r.token });
     clear(); void reload();
     nav(`/order/${r.order_no}?t=${r.token}&new=1`, { replace: true });
   }
@@ -80,6 +89,8 @@ export function Checkout() {
     <form onSubmit={submit} className="mx-auto grid max-w-5xl gap-8 px-4 py-8 md:grid-cols-[1fr_340px]">
       <div className="space-y-5">
         <h1 className="font-serif text-3xl text-ink">Checkout</h1>
+        {account ? <p className="text-sm text-ink-soft">Signed in as {account.full_name}. This order will be saved in <Link to="/account" className="underline">your account</Link>.</p>
+          : <div className="rounded-2xl border border-blush-200 bg-blush-50 p-3 text-sm text-blush-900"><Link to="/account/sign-in?next=/checkout" className="font-semibold underline">Sign in</Link> or <Link to="/account/sign-up?next=/checkout" className="font-semibold underline">create an account</Link> to keep all your orders in one place. You can also order without an account.</div>}
         <section className="card space-y-3 p-4">
           <h2 className="font-semibold">Your details</h2>
           <Field label="Full name"><input className="input" required minLength={2} autoComplete="name" value={f.customer_name} onChange={(e) => set("customer_name", e.target.value)} /></Field>
@@ -147,6 +158,8 @@ export function TrackForm() {
 export function OrderStatus() {
   const { no = "" } = useParams(); const [sp] = useSearchParams(); const token = sp.get("t") ?? ""; const isNew = sp.get("new") === "1";
   const { cat } = useStore();
+  const { account } = useCustomer();
+  const [saved, setSaved] = useState(false);
   const [o, setO] = useState<Tracked | null | undefined>(undefined);
   const [ref, setRef] = useState(""); const [amt, setAmt] = useState(""); const [method, setMethod] = useState("momo");
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ k: "ok" | "error"; t: string } | null>(null);
@@ -198,6 +211,9 @@ export function OrderStatus() {
       </div> : null}
       {msg ? <Alert kind={msg.k}>{msg.t}</Alert> : null}
       {o.history?.length ? <div className="card p-4"><h2 className="font-semibold">Progress</h2><ol className="mt-2 space-y-1 text-sm">{o.history.map((h, i) => <li key={i} className="flex justify-between gap-3"><span>{statusText(h.status)}</span><span className="text-ink-soft">{dateTime(h.at)}</span></li>)}</ol></div> : null}
+      {account && !isNew ? (saved ? <Alert kind="ok">This order is in <Link to="/account" className="underline">your account</Link>.</Alert>
+        : <button className="btn-secondary w-full" onClick={async () => { const { error } = await shop.rpc("claim_order", { p_order_no: o.order_no, p_token: token }); if (error) setMsg({ k: "error", t: errMsg(error) }); else setSaved(true); }}>Save this order to my account</button>) : null}
+      {!account && isNew ? <p className="text-center text-sm text-ink-soft"><Link to={`/account/sign-up?next=${encodeURIComponent(`/order/${o.order_no}?t=${token}`)}`} className="font-medium text-blush-700 underline">Create an account</Link> to keep all your orders in one place.</p> : null}
       {wa ? <a href={wa} target="_blank" rel="noreferrer" className="btn-secondary w-full">Questions? WhatsApp us</a> : null}
     </div>
   );
