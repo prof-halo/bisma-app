@@ -23,6 +23,7 @@ const P: Record<string, string> = {
   income: "M12 19V5M5 12l7-7 7 7M4 21h16",
   clock: "M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",
   download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  phone: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
   box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 };
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof P | string; className?: string }) {

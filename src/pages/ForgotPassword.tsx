@@ -18,7 +18,7 @@ export default function ForgotPassword() {
   return (
     <AuthShell>
       <h1 className="font-serif text-2xl font-semibold">Reset password</h1>
-      <p className="mt-1 text-sm text-ink-soft">For accounts that sign in with an email (the CEO). Staff passwords are reset by the CEO.</p>
+      <p className="mt-1 text-sm text-ink-soft">For accounts that sign in with an email (the Administrator). Staff and CEO passwords are reset by the Administrator.</p>
       {sent ? <div className="mt-5"><Alert kind="ok">If that email has an account, a reset link is on its way. Open it on this device.</Alert></div> : (
         <form onSubmit={submit} className="mt-5 space-y-4">
           <Field label="Email"><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>

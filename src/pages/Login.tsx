@@ -4,6 +4,8 @@ import { adminCall, errMsg, staffEmail, supabase } from "../lib/supabase";
 import { Alert, PasswordInput } from "../components/ui";
 import { signOut } from "../lib/auth";
 import AuthShell from "./AuthShell";
+import { Icon } from "../components/Icon";
+import { APK_URL, WINDOWS_URL, isAndroidApp, isDesktopApp, isInstalledWebApp } from "../lib/install";
 
 export default function Login({ notice }: { notice?: string | null }) {
   const [id, setId] = useState(() => localStorage.getItem("bisma_last_id") || "");
@@ -22,7 +24,7 @@ export default function Login({ notice }: { notice?: string | null }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) {
-      setErr(/invalid/i.test(error.message) ? "Login ID/email or password is wrong." : /banned/i.test(error.message) ? "This account has been deactivated. Contact the CEO." : errMsg(error));
+      setErr(/invalid/i.test(error.message) ? "Login ID/email or password is wrong." : /banned/i.test(error.message) ? "This account has been deactivated. Contact the Administrator." : errMsg(error));
       return;
     }
     localStorage.setItem("bisma_last_id", isEmail ? id.trim() : id.trim().toUpperCase());
@@ -32,7 +34,7 @@ export default function Login({ notice }: { notice?: string | null }) {
   return (
     <AuthShell>
       <h1 className="font-serif text-2xl font-semibold">{first && id ? `Welcome back, ${first}` : "Sign in"}</h1>
-      <p className="mt-1 text-sm text-ink-soft">Staff use their Login ID. The CEO uses their email.</p>
+      <p className="mt-1 text-sm text-ink-soft">Staff and the CEO use their Login ID. The Administrator uses their email.</p>
       <div className="mt-4 space-y-3">
         {out === "idle_timeout" ? <Alert kind="warn">You were signed out after a period without activity.</Alert> : null}
         {out === "sign_out" ? <Alert kind="ok">You have signed out.</Alert> : null}
@@ -50,8 +52,20 @@ export default function Login({ notice }: { notice?: string | null }) {
         <button className="btn-primary w-full py-3 text-base" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="mt-5 text-center text-xs text-ink-soft">
-        Forgot your password? CEO: <Link to="/forgot-password" className="font-medium text-blush-700 underline">reset by email</Link>. Staff: ask the CEO.
+        Forgot your password? Administrator: <Link to="/forgot-password" className="font-medium text-blush-700 underline">reset by email</Link>. Everyone else: ask the Administrator.
       </p>
+      {isAndroidApp() || isDesktopApp() || isInstalledWebApp() ? null : (
+        <div className="mt-5 border-t border-cream-300 pt-4">
+          <p className="text-center text-sm font-semibold text-ink">Get the BISMA app</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <a className="btn-secondary px-2" href={APK_URL}><Icon name="phone" className="h-4 w-4" /> Android</a>
+            <a className="btn-secondary px-2" href={WINDOWS_URL}><Icon name="download" className="h-4 w-4" /> Windows</a>
+          </div>
+          <p className="mt-2 text-center text-xs text-ink-soft">
+            iPhone, Mac and install help: <Link to="/app" className="font-medium text-blush-700 underline">all download options</Link>
+          </p>
+        </div>
+      )}
     </AuthShell>
   );
 }

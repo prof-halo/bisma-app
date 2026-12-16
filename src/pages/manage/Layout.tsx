@@ -32,6 +32,7 @@ export const NAV: Item[] = [
   { to: "/manage/audit", label: "Audit log", icon: "audit", perm: "audit.view" },
   { to: "/manage/backup", label: "Data backup", icon: "download", perm: "settings.manage" },
   { to: "/", label: "View online shop", icon: "globe" },
+  { to: "/app", label: "Get the app", icon: "phone" },
   { to: "/manage/profile", label: "My profile", icon: "user" },
 ];
 
