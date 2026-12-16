@@ -1,0 +1,50 @@
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "public/icon-512.png", ".github/workflows/windows.yml"]
+  # Pull requests build a test copy (kept as a run artifact) without replacing the public download.
+  pull_request:
+    paths: ["desktop/**", "public/icon-512.png", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: App icon
+        shell: pwsh
+        run: Copy-Item ../public/icon-512.png icon.png
+      - name: Version from run number
+        shell: pwsh
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+      - run: npm install --no-audit --no-fund
+      - name: Build installer
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bisma-windows-installer
+          path: desktop/out/BISMA-Setup.exe
+      - name: Publish as release "latest-windows"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-windows --yes --cleanup-tag || true
+          gh release create latest-windows out/BISMA-Setup.exe --target "$GITHUB_SHA" \
+            --title "Windows app 1.0.${{ github.run_number }}" \
+            --notes "BISMA for Windows. Download BISMA-Setup.exe and double-click it." \
+            --latest=false

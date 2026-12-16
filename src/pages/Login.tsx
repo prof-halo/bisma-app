@@ -52,6 +52,9 @@ export default function Login({ notice }: { notice?: string | null }) {
       <p className="mt-5 text-center text-xs text-ink-soft">
         Forgot your password? CEO: <Link to="/forgot-password" className="font-medium text-blush-700 underline">reset by email</Link>. Staff: ask the CEO.
       </p>
+      <p className="mt-2 text-center text-xs text-ink-soft">
+        <Link to="/app" className="font-medium text-blush-700 underline">Get the BISMA app</Link> for Android or Windows.
+      </p>
     </AuthShell>
   );
 }

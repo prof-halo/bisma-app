@@ -66,6 +66,17 @@ admin, audit log, settings) are off for employees by default.
 - **Attendance**: everyone can clock in and out once a day from the dashboard; the CEO sees everyone's times and hours.
 - **Data backup** (*Data backup*, CEO): downloads every record as one Excel file, one sheet per table.
 
+## Android and Windows apps
+
+Same approach as the Leo-Ahema app: both apps open the live site (https://bisma-app-3et.pages.dev/manage) in their own window, so screen changes reach them without reinstalling.
+
+- **Android** (`android/`, `capacitor.config.ts`): Capacitor wrapper. The *Android APK* workflow builds it on every change to those files and publishes `bisma.apk` as the GitHub release `latest-apk`. Optional secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` give a permanent signing key so updates install over old versions; without them each build uses a throwaway debug key and phones must uninstall first.
+- **Windows** (`desktop/`): Electron wrapper. The *Windows installer* workflow builds `BISMA-Setup.exe` and publishes it as the release `latest-windows`.
+- **iPhone / other computers**: the installable web app (PWA): Safari > Share > Add to Home Screen, or the install icon in Chrome/Edge.
+- The page `/app` ("Get the app", linked from the login page and the sidebar) has the download buttons, install steps and an Install button where the browser offers one.
+- Release downloads only work for everyone while this repository is public.
+- New logo? `node scripts/make-android-icons.mjs` redraws the Android icons and splash screens from `public/icon.svg`.
+
 ## Not configured yet
 
 - **Paystack** (card / MoMo collected automatically): the webhook code exists but has not been connected or tested. It needs

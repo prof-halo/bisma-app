@@ -42,6 +42,7 @@ const Income = lazy(() => import("./pages/manage/Income"));
 const CashUp = lazy(() => import("./pages/manage/CashUp"));
 const Attendance = lazy(() => import("./pages/manage/Attendance"));
 const Backup = lazy(() => import("./pages/manage/Backup"));
+const AppDownload = lazy(() => import("./pages/AppDownload"));
 
 function Need({ perm, children }: { perm: string | string[]; children: ReactNode }) {
   const { can } = useAuth();
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/track" element={<TrackForm />} />
           <Route path="/order/:no" element={<OrderStatus />} />
         </Route>
+        <Route path="/app" element={<AppDownload />} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />

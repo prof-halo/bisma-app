@@ -1,0 +1,32 @@
+{
+  "name": "bisma-desktop",
+  "productName": "BISMA",
+  "version": "1.0.0",
+  "description": "BISMA Baby and Mother Care Shop management app for Windows",
+  "author": "Bisma Baby and Mother Care Shop",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.bisma.desktop",
+    "productName": "BISMA",
+    "files": ["main.js", "preload.js", "icon.png"],
+    "directories": { "output": "out" },
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BISMA",
+      "artifactName": "BISMA-Setup.exe"
+    }
+  }
+}

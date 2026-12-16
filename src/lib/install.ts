@@ -1,0 +1,37 @@
+// Install support: detects the Android and Windows apps, and keeps the browser's
+// "Install app" offer (Chrome/Edge) so the app page can show its own Install button.
+
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+/** True inside the BISMA Windows app. */
+export const isDesktopApp = () => /BismaDesktop|Electron\//.test(navigator.userAgent);
+/** True inside the BISMA Android app. */
+export const isAndroidApp = () => !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+/** True when opened from a home-screen / desktop shortcut made by "Install" or "Add to Home Screen". */
+export const isInstalledWebApp = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+let deferred: InstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((f) => f());
+
+/** Call once at start-up, before React renders, so the browser's offer is not missed. */
+export function captureInstallPrompt() {
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e as InstallPromptEvent; notify(); });
+  window.addEventListener("appinstalled", () => { deferred = null; notify(); });
+}
+export const canPromptInstall = () => deferred !== null;
+export function onInstallChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
+
+/** Shows the browser's own install dialog. Returns true when the person installed. */
+export async function promptInstall() {
+  if (!deferred) return false;
+  const e = deferred;
+  await e.prompt();
+  const { outcome } = await e.userChoice;
+  deferred = null; notify();
+  return outcome === "accepted";
+}
