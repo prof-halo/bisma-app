@@ -20,11 +20,12 @@ export interface InventoryItem {
   brand: string | null; category_id: string; category_name: string; subcategory_id: string | null; subcategory_name: string | null; supplier_id: string | null;
   size: string | null; colour: string | null; age_group: string | null; variant_type: string | null; barcode: string | null;
   retail_price: number; wholesale_price: number | null; min_stock: number; expiry_date: string | null; active: boolean; show_online: boolean;
-  on_hand: number; reserved: number; damaged: number; available: number; stock_status: StockStatus; image_path: string | null; updated_at: string;
+  on_hand: number; reserved: number; damaged: number; available: number; stock_status: StockStatus; image_path: string | null; updated_at: string; deleted?: boolean;
 }
 export interface Product {
   id: string; sku: string; name: string; category_id: string; subcategory_id: string | null; brand: string | null; description: string | null;
   supplier_id: string | null; tracks_expiry: boolean; active: boolean; show_online: boolean; created_at: string; updated_at: string;
+  deleted_at?: string | null; delete_reason?: string | null;
 }
 export interface Variant {
   id: string; product_id: string; sku: string; name: string; size: string | null; colour: string | null; age_group: string | null; variant_type: string | null;

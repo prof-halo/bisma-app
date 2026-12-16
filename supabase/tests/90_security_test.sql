@@ -13,7 +13,7 @@ select tests.ok(not tests.callable(f, 'authenticated'), 'internal function not c
   'public.record_gateway_payment(text,numeric,text,text)', 'public.cash_expected(date,uuid)', 'public.release_order_reservations(public.online_orders,text)', 'public.expire_unconfirmed_orders()']) f;
 select tests.ok(not tests.callable(f, 'anon'), 'anon cannot call: ' || f) from unnest(array[
   'public.record_sale(jsonb)', 'public.create_product(jsonb)', 'public.my_permissions()', 'public.inventory_valuation(uuid)', 'public.dashboard_summary(date,date)',
-  'public.enter_order(jsonb)', 'public.set_order_status(uuid,public.order_status,text)', 'public.record_order_payment(uuid,numeric,text,text,boolean)', 'public.update_delivery(uuid,jsonb)']) f;
+  'public.enter_order(jsonb)', 'public.set_order_status(uuid,public.order_status,text)', 'public.record_order_payment(uuid,numeric,text,text,boolean)', 'public.update_delivery(uuid,jsonb)', 'public.delete_product(uuid,text)', 'public.restore_product(uuid)']) f;
 select tests.ok(not has_table_privilege('authenticated', 'public.' || t, 'INSERT') and not has_table_privilege('authenticated', 'public.' || t, 'UPDATE')
   and not has_table_privilege('authenticated', 'public.' || t, 'DELETE'), 'no direct writes to ' || t) from unnest(array[
   'stock_levels', 'stock_movements', 'stock_movement_costs', 'variant_costs', 'sales', 'sale_items', 'payments', 'payment_allocations',
