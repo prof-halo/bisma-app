@@ -51,6 +51,19 @@ admin, audit log, settings) are off for employees by default.
   confirms it in *Payments*. An order is never marked paid because a customer reached a page.
 - In-app notifications (bell in the dashboard) for low stock, new orders, payments to confirm, expenses to approve, failed deliveries.
 
+## Back-office features from the Leo-Ahema app (migration 0007)
+
+- **Income** (*Income*): money that is not from selling products (services, commission, rent received). It counts in profit
+  and loss. "Owner capital added" counts in the cash-up but not as profit. Only the CEO can void an entry.
+- **Daily cash-up** (*Cash-up*): at closing, staff enter the cash and Mobile Money taken that day. The database works out what the
+  records say should be there (customer payments + other income − expenses − supplier payments and refunds) and marks the day
+  balanced, short or over. Staff don't see the expected figure until they submit. The CEO is notified of gaps, can add a note,
+  or reopen the day so it is counted again.
+- **Monthly sales target** (dashboard card): the CEO sets a target; the card shows progress, the pace line for today, and the
+  amount needed per day.
+- **Attendance**: everyone can clock in and out once a day from the dashboard; the CEO sees everyone's times and hours.
+- **Data backup** (*Data backup*, CEO): downloads every record as one Excel file, one sheet per table.
+
 ## Not configured yet
 
 - **Paystack** (card / MoMo collected automatically): the webhook code exists but has not been connected or tested. It needs
@@ -74,7 +87,7 @@ admin, audit log, settings) are off for employees by default.
 
 `npm run test:db` creates a temporary Postgres, applies every migration over a small Supabase auth stand-in, and runs the
 SQL tests: permissions, RLS on every table, audit trail, stock ledger and weighted-average cost, sales, credit, purchases,
-online orders and reservations, payments, expenses and profit and loss (218 checks).
+online orders and reservations, payments, expenses and profit and loss, other income, cash-ups, sales targets and attendance (255 checks).
 
 `npm run build` type-checks and builds the app.
 

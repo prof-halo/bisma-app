@@ -4,6 +4,8 @@ import { useAuth } from "../../lib/auth";
 import { errMsg, supabase } from "../../lib/supabase";
 import { Alert, PageHeader, Spinner, Stat } from "../../components/ui";
 import { dateTime, money, num } from "../../lib/format";
+import { TargetCard } from "../../components/TargetCard";
+import { ClockCard } from "./Attendance";
 
 interface Inv { products: number; variants: number; units: number; low: number; critical: number; out: number; expiring: number; value_at_cost?: number; value_at_retail?: number; potential_profit?: number }
 interface Summary { users_active: number; categories_active: number; unread_notifications: number; can_see_financial: boolean; inventory: Inv | null; pending_adjustments: number | null }
@@ -30,6 +32,9 @@ export default function Dashboard() {
       {!s && !err ? <Spinner /> : null}
       {s ? (
         <div className="space-y-6">
+          <ClockCard />
+          {can("cashup.submit") && hour >= 16 ? <Link to="/manage/cash-up" className="block"><Alert>Closing soon? Do today's <b>cash-up</b>: count the cash and Mobile Money taken today.</Alert></Link> : null}
+          <TargetCard />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="Unread notifications" value={s.unread_notifications} tone={s.unread_notifications ? "rose" : "default"} hint={<Link className="underline" to="/manage/notifications">Open</Link>} />
             <Stat label="Active users" value={s.users_active} />
@@ -86,6 +91,7 @@ export default function Dashboard() {
                 <Step done={s.users_active > 1} to="/manage/users">Create your employee's login</Step>
                 <Step done={false} optional to="/manage/settings?tab=categories">Review product categories and add subcategories</Step>
                 <Step done={(s.inventory?.products ?? 0) > 0} to="/manage/products/new">Register your products with photos and opening stock</Step>
+                <Step done={false} optional to="/manage">Set this month's sales target (card above)</Step>
               </ol>
             </div>
           ) : (
