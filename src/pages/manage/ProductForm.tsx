@@ -8,7 +8,7 @@ import { Alert, Field, PageHeader, Spinner } from "../../components/ui";
 import { PhotoButtons } from "../../components/PhotoCapture";
 
 interface VRow { id?: string; age_group: string; size: string; colour: string; variant_type: string; name: string; retail_price: string; wholesale_price: string;
-  min_stock: string; barcode: string; expiry_date: string; opening_qty: string; opening_cost: string; active: boolean }
+  min_stock: string; barcode: string; expiry_date: string; opening_qty: string; opening_cost: string; active: boolean; qty?: string; qty0?: string }
 const blankV = (): VRow => ({ age_group: "", size: "", colour: "", variant_type: "", name: "", retail_price: "", wholesale_price: "", min_stock: "", barcode: "", expiry_date: "", opening_qty: "", opening_cost: "", active: true });
 const s = (x: unknown) => (x === null || x === undefined ? "" : String(x));
 
@@ -29,18 +29,23 @@ export default function ProductForm() {
   const canOpening = can("inventory.adjust") && can("products.view_cost");
   const canPrice = !editing || can("products.prices");
   const canMin = !editing || can("inventory.adjust");
+  const canQty = editing && can("inventory.adjust");
+  const [deleted, setDeleted] = useState(false);
 
   useEffect(() => {
     supabase.from("product_categories").select("*").eq("active", true).order("sort_order").order("name").then(({ data }) => setCats((data as Category[]) ?? []));
     supabase.from("suppliers").select("id, name").eq("active", true).order("name").then(({ data }) => setSuppliers(data ?? []));
     if (!editing) return;
-    Promise.all([supabase.from("products").select("*").eq("id", id).single(), supabase.from("product_variants").select("*").eq("product_id", id).order("sort_order")])
-      .then(([p, v]) => {
+    Promise.all([supabase.from("products").select("*").eq("id", id).single(), supabase.from("product_variants").select("*").eq("product_id", id).order("sort_order"),
+      supabase.from("inventory_items").select("variant_id, on_hand").eq("product_id", id)])
+      .then(([p, v, st]) => {
+        const onHand = new Map(((st.data as { variant_id: string; on_hand: number }[] | null) ?? []).map((x) => [x.variant_id, s(Number(x.on_hand))]));
         if (p.error) { setErr(errMsg(p.error)); setLoading(false); return; }
         const pr = p.data as Product;
+        setDeleted(!!pr.deleted_at);
         setF({ name: pr.name, sku: pr.sku, category_id: pr.category_id, subcategory_id: s(pr.subcategory_id), brand: s(pr.brand), description: s(pr.description), supplier_id: s(pr.supplier_id), tracks_expiry: pr.tracks_expiry, show_online: pr.show_online, active: pr.active });
         const rows = ((v.data as Variant[]) ?? []).map((x) => ({ id: x.id, age_group: s(x.age_group), size: s(x.size), colour: s(x.colour), variant_type: s(x.variant_type), name: x.name,
-          retail_price: s(x.retail_price), wholesale_price: s(x.wholesale_price), min_stock: s(x.min_stock), barcode: s(x.barcode), expiry_date: s(x.expiry_date), opening_qty: "", opening_cost: "", active: x.active }));
+          retail_price: s(x.retail_price), wholesale_price: s(x.wholesale_price), min_stock: s(x.min_stock), barcode: s(x.barcode), expiry_date: s(x.expiry_date), opening_qty: "", opening_cost: "", active: x.active, qty: onHand.get(x.id) ?? "0", qty0: onHand.get(x.id) ?? "0" }));
         setVs(rows.length ? rows : [blankV()]); setHasVariants(rows.length > 1 || rows.some((r) => r.name !== "Standard"));
         setLoading(false);
       });
@@ -56,6 +61,7 @@ export default function ProductForm() {
     if (hasVariants && rows.some((r) => !r.id && !r.age_group && !r.size && !r.colour && !r.variant_type && !r.name)) { setErr("Give every variation an age group, size, colour or name."); return; }
     if (rows.some((r) => r.retail_price === "" || Number(r.retail_price) < 0)) { setErr("Enter a selling price for every option."); return; }
     if (rows.some((r) => Number(r.opening_qty) > 0 && r.opening_cost === "")) { setErr("Enter the unit cost for opening stock."); return; }
+    if (canQty && rows.some((r) => r.id && (r.qty === "" || Number(r.qty) < 0 || !Number.isFinite(Number(r.qty))))) { setErr("Enter the quantity in stock (0 or more)."); return; }
     setBusy(true);
     const variants = rows.map((r) => ({
       ...(r.id ? { id: r.id } : {}),
@@ -72,6 +78,11 @@ export default function ProductForm() {
         for (const v of body.variants as Record<string, unknown>[]) { if (!canPrice && v.id) { delete v.retail_price; delete v.wholesale_price; } if (!canMin && v.id) delete v.min_stock; }
         const { error } = await supabase.rpc("update_product", { p_id: id, p: body });
         if (error) throw error;
+        if (canQty) for (const r of rows) {
+          if (!r.id || Number(r.qty) === Number(r.qty0)) continue;
+          const { error: e2 } = await supabase.rpc("request_stock_adjustment", { p_variant: r.id, p_kind: "count", p_qty: Number(r.qty), p_reason: `Quantity changed from ${r.qty0} to ${r.qty} on Edit product` });
+          if (e2) throw e2;
+        }
       } else {
         const { data, error } = await supabase.rpc("create_product", { p: body });
         if (error) throw error;
@@ -83,6 +94,7 @@ export default function ProductForm() {
   }
 
   if (loading) return <Spinner />;
+  if (deleted) return <><PageHeader title="Edit product" subtitle={f.sku} /><Alert kind="warn">This product was deleted. Restore it from the product page before editing it.</Alert></>;
   return (
     <>
       <PageHeader title={editing ? "Edit product" : "Register product"} subtitle={editing ? f.sku : "Products are saved with their photos, prices and stock options."} />
@@ -135,6 +147,8 @@ export default function ProductForm() {
                 <Field label="Minimum stock" hint="Alert when stock falls to this."><input className="input" type="number" inputMode="numeric" min="0" value={v.min_stock} onChange={(e) => setV(i, "min_stock", e.target.value)} disabled={!!v.id && !canMin} /></Field>
                 <Field label="Barcode"><input className="input" value={v.barcode} onChange={(e) => setV(i, "barcode", e.target.value)} /></Field>
                 {f.tracks_expiry ? <Field label="Expiry date"><input className="input" type="date" value={v.expiry_date} onChange={(e) => setV(i, "expiry_date", e.target.value)} /></Field> : null}
+                {v.id && canQty ? <Field label="Quantity in stock" hint={v.qty !== v.qty0 ? `Was ${v.qty0}. Saved as a stock count.` : "Units on the shelf now."}>
+                  <input className="input" type="number" inputMode="decimal" min="0" step="any" value={v.qty ?? ""} onChange={(e) => setV(i, "qty", e.target.value)} /></Field> : null}
                 {!v.id && canOpening ? (<>
                   <Field label="Opening stock (units)" hint="Units already in the shop."><input className="input" type="number" inputMode="numeric" min="0" value={v.opening_qty} onChange={(e) => setV(i, "opening_qty", e.target.value)} /></Field>
                   <Field label="Unit cost (GHS)" hint="What one unit cost you."><input className="input" type="number" inputMode="decimal" min="0" step="0.01" value={v.opening_cost} onChange={(e) => setV(i, "opening_cost", e.target.value)} /></Field>

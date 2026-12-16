@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { errMsg, supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { useQuery } from "../../lib/useData";
@@ -25,6 +25,9 @@ export default function ProductDetail() {
   const [adjust, setAdjust] = useState<InventoryItem | null>(null);
   const [delImg, setDelImg] = useState<ProductImage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [delOpen, setDelOpen] = useState(false);
+  const [delReason, setDelReason] = useState("");
+  const nav = useNavigate();
 
   if (product.loading && !product.data) return <Spinner />;
   if (product.error) return <Alert kind="error">{product.error}</Alert>;
@@ -49,6 +52,21 @@ export default function ProductDetail() {
     const { error } = await supabase.from("product_images").update({ variant_id: variantId || null }).eq("id", img.id);
     if (error) toast(errMsg(error), "error"); else void images.reload();
   }
+  async function deleteProduct() {
+    if (delReason.trim().length < 3) { toast("Give a reason for deleting this product.", "error"); return; }
+    setBusy(true);
+    const { error } = await supabase.rpc("delete_product", { p_id: p.id, p_reason: delReason.trim() });
+    setBusy(false);
+    if (error) { toast(errMsg(error), "error"); return; }
+    setDelOpen(false); nav("/manage/products", { replace: true });
+  }
+  async function restoreProduct() {
+    setBusy(true);
+    const { error } = await supabase.rpc("restore_product", { p_id: p.id });
+    setBusy(false);
+    if (error) toast(errMsg(error), "error"); else { toast("Product restored. Stock is 0: set the quantity to add stock back."); void product.reload(); void items.reload(); }
+  }
+  const stockLeft = vs.reduce((a, v) => a + Number(v.on_hand) + Number(v.damaged), 0);
   async function removeImg() {
     if (!delImg) return; setBusy(true);
     try { await removeProductImage(delImg.id, delImg.storage_path); toast("Photo removed"); void images.reload(); void items.reload(); }
@@ -57,9 +75,12 @@ export default function ProductDetail() {
 
   return (
     <>
-      <PageHeader title={p.name} subtitle={<>{p.sku} · {vs[0]?.category_name}{vs[0]?.subcategory_name ? ` › ${vs[0].subcategory_name}` : ""}{p.brand ? ` · ${p.brand}` : ""}{!p.active ? " · deactivated" : ""}</>}
-        actions={<>{can("products.edit") ? <Link to={`/manage/products/${p.id}/edit`} className="btn-secondary">Edit</Link> : null}<Link to="/manage/products" className="btn-ghost">All products</Link></>} />
+      <PageHeader title={p.name} subtitle={<>{p.sku} · {vs[0]?.category_name}{vs[0]?.subcategory_name ? ` › ${vs[0].subcategory_name}` : ""}{p.brand ? ` · ${p.brand}` : ""}{p.deleted_at ? " · deleted" : !p.active ? " · deactivated" : ""}</>}
+        actions={<>{can("products.edit") && !p.deleted_at ? <Link to={`/manage/products/${p.id}/edit`} className="btn-secondary">Edit</Link> : null}
+          {can("products.delete") && !p.deleted_at ? <button className="btn-danger" onClick={() => { setDelReason(""); setDelOpen(true); }}>Delete</button> : null}
+          {can("products.delete") && p.deleted_at ? <button className="btn-primary" onClick={restoreProduct} disabled={busy}>Restore product</button> : null}<Link to="/manage/products" className="btn-ghost">All products</Link></>} />
 
+      {p.deleted_at ? <div className="mb-4"><Alert kind="warn">This product was deleted on {dateTime(p.deleted_at)}{p.delete_reason ? ` (${p.delete_reason})` : ""}. It is hidden from the products list, the till and the online shop. Past sales and reports still show it.</Alert></div> : null}
       <div className="grid gap-5 lg:grid-cols-5">
         <section className="card p-5 lg:col-span-2">
           <h2 className="mb-3 font-serif text-lg font-semibold">Photos</h2>
@@ -106,7 +127,7 @@ export default function ProductDetail() {
                     </div>
                   ) : null}
                   {c ? <div className="mt-2 text-xs text-ink-soft">Average cost {money(c.avg_cost)}{c.last_cost !== null ? ` · last bought at ${money(c.last_cost)}` : ""} · margin {money(Number(v.retail_price) - Number(c.avg_cost))}</div> : null}
-                  {can("inventory.view") ? <button className="btn-ghost mt-2 px-2 text-xs" onClick={() => setAdjust(v)}>Adjust stock</button> : null}
+                  {can("inventory.view") && !p.deleted_at ? <button className="btn-ghost mt-2 px-2 text-xs" onClick={() => setAdjust(v)}>{can("inventory.adjust") ? "Change quantity / adjust stock" : "Adjust stock"}</button> : null}
                 </div>
               );
             })}
@@ -145,6 +166,12 @@ export default function ProductDetail() {
 
       {adjust ? <AdjustStock item={adjust} onClose={() => setAdjust(null)} onDone={(m) => { setAdjust(null); toast(m); void items.reload(); void moves.reload(); }} /> : null}
       <Confirm open={!!delImg} title="Remove this photo?" message="The photo will be deleted from storage." confirmLabel="Remove" danger busy={busy} onConfirm={removeImg} onClose={() => setDelImg(null)} />
+      <Confirm open={delOpen} title={`Delete ${p.name}?`} danger busy={busy} confirmLabel="Delete product" onConfirm={deleteProduct} onClose={() => setDelOpen(false)}
+        message={<div className="space-y-3">
+          <p>It will disappear from the products list, the till and the online shop. Past sales, receipts and reports keep it. You can restore it later.</p>
+          {stockLeft > 0 ? <p className="font-semibold text-red-700">{num(stockLeft)} unit(s) still in stock will be written off as a stock decrease.</p> : null}
+          <label className="block"><span className="label">Reason</span><input className="input mt-1" value={delReason} onChange={(e) => setDelReason(e.target.value)} placeholder="e.g. no longer sold" autoFocus /></label>
+        </div>} />
       {toastNode}
     </>
   );

@@ -26,11 +26,12 @@ export default function Products() {
     return [...m.values()].filter((vs) => {
       const p = vs[0];
       if (!showInactive && !vs.some((v) => v.active)) return false;
+      if (p.deleted && !(showInactive && can("products.delete"))) return false;
       if (cat && p.category_id !== cat) return false;
       if (!s) return true;
       return vs.some((v) => [v.product_name, v.brand, v.sku, v.product_sku, v.barcode, v.variant_name].some((x) => x?.toLowerCase().includes(s)));
     });
-  }, [items.data, q, cat, showInactive]);
+  }, [items.data, q, cat, showInactive, can]);
 
   return (
     <>
@@ -42,7 +43,7 @@ export default function Products() {
           <option value="">All categories</option>
           {(cats.data as Category[] | null)?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-sm text-ink-soft"><input type="checkbox" className="accent-blush-600" checked={showInactive} onChange={(e) => { if (e.target.checked) sp.set("inactive", "1"); else sp.delete("inactive"); setSp(sp); }} /> Show deactivated</label>
+        <label className="flex items-center gap-2 text-sm text-ink-soft"><input type="checkbox" className="accent-blush-600" checked={showInactive} onChange={(e) => { if (e.target.checked) sp.set("inactive", "1"); else sp.delete("inactive"); setSp(sp); }} /> Show deactivated{can("products.delete") ? " and deleted" : ""}</label>
       </div>
       {items.error ? <Alert kind="error">{items.error}</Alert> : null}
       {items.loading && !items.data ? <Spinner /> : null}
@@ -64,7 +65,7 @@ export default function Products() {
                   {can("inventory.view") || can("sales.record") ? <span className="text-xs text-ink-soft">{num(vs.reduce((a, v) => a + Number(v.available), 0))} left</span> : null}
                 </div>
                 {(can("inventory.view") || can("sales.record")) && active.length ? <div className="mt-1.5"><StockBadge status={worstStatus(active.map((v) => v.stock_status))} /></div> : null}
-                {!active.length ? <span className="badge mt-1.5 bg-cream-200 text-ink-soft">deactivated</span> : null}
+                {p.deleted ? <span className="badge mt-1.5 bg-red-100 text-red-800">deleted</span> : !active.length ? <span className="badge mt-1.5 bg-cream-200 text-ink-soft">deactivated</span> : null}
               </div>
             </Link>
           );
