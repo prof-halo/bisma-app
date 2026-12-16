@@ -24,6 +24,7 @@ const P: Record<string, string> = {
   clock: "M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",
   download: "M12 3v12M7 10l5 5 5-5M5 21h14",
   phone: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
+  refresh: "M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6",
   box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 };
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof P | string; className?: string }) {

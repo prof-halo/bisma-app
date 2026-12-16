@@ -41,3 +41,15 @@ export async function promptInstall() {
   deferred = null; notify();
   return outcome === "accepted";
 }
+
+/**
+ * Load the newest data and screens. Inside the Windows/Android apps there is no service worker,
+ * so a plain reload is fresh; in browsers, ask the service worker for any new version first.
+ */
+export async function refreshApp() {
+  try {
+    const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+    await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
+  } catch { /* reload anyway */ }
+  location.reload();
+}

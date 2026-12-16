@@ -4,6 +4,7 @@ import { Logo } from "../../components/Logo";
 import { Icon } from "../../components/Icon";
 import { signOut, useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
+import { refreshApp } from "../../lib/install";
 import { roleLabel } from "../../lib/types";
 
 interface Item { to: string; label: string; icon: string; perm?: string | string[]; end?: boolean; mobile?: boolean }
@@ -64,9 +65,15 @@ export default function Layout() {
       {i.icon === "bell" && unread > 0 ? <span className="badge bg-blush-600 text-white">{unread}</span> : null}
     </NavLink>
   );
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = (cls: string) => (
+    <button className={cls} onClick={() => { setRefreshing(true); void refreshApp(); }} disabled={refreshing} aria-label="Refresh" title="Refresh (load the latest)">
+      <Icon name="refresh" className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`} />
+    </button>
+  );
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="px-4 pb-6 pt-5"><Logo /></div>
+      <div className="flex items-start justify-between gap-2 px-4 pb-6 pt-5"><Logo />{refresh("rounded-xl p-2 text-ink-soft hover:bg-cream-200 hover:text-ink")}</div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">{items.map(link)}</nav>
       <div className="border-t border-cream-300 p-4">
         <div className="text-sm font-semibold text-ink">{user?.full_name}</div>
@@ -88,9 +95,12 @@ export default function Layout() {
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-cream-300 bg-cream-100/90 px-4 py-3 backdrop-blur lg:hidden">
           <Logo size="sm" sub={false} />
+          <div className="flex items-center gap-1">
+          {refresh("rounded-xl p-2 text-ink-soft")}
           <NavLink to="/manage/notifications" className="relative rounded-xl p-2 text-ink-soft" aria-label="Notifications">
             <Icon name="bell" />{unread > 0 ? <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-blush-600" /> : null}
           </NavLink>
+          </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-8"><Outlet /></main>
         <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-cream-300 bg-white/95 backdrop-blur lg:hidden">
