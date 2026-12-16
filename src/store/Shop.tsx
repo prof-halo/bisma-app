@@ -44,6 +44,7 @@ export function Home() {
           <h1 className="max-w-2xl font-serif text-4xl leading-tight text-ink sm:text-5xl">{cat.business.tagline || "Everything for mother and baby, in one place."}</h1>
           <p className="mt-4 max-w-xl text-lg text-ink-soft">Shop online with {cat.business.business_name}. Order for delivery or pick up from the shop.</p>
           <div className="mt-6 flex flex-wrap gap-3"><Link to="/shop" className="btn-primary px-6 py-3 text-base">Shop now</Link><Link to="/track" className="btn-secondary px-6 py-3 text-base">Track my order</Link></div>
+          <p className="mt-4 text-sm text-ink-soft">Can't find what you need? <Link to="/request" className="font-medium text-blush-700 underline">Ask us for an item</Link> and we'll try to get it for you.</p>
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-4 py-10">
@@ -87,7 +88,8 @@ export function Catalogue() {
         <label className="flex items-center gap-2 px-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blush-600" checked={only} onChange={(e) => set("stock", e.target.checked ? "1" : "")} /> In stock only</label>
       </div>
       {list.length ? <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        : <p className="mt-16 text-center text-ink-soft">No products match. Try another search, or <a className="underline" href={waLink(cat.business.whatsapp, "Hello, do you have…") ?? "#"}>ask us on WhatsApp</a>.</p>}
+        : <p className="mt-16 text-center text-ink-soft">No products match. Try another search, <Link className="font-medium text-blush-700 underline" to="/request">request the item</Link>{cat.business.whatsapp ? <>, or <a className="underline" href={waLink(cat.business.whatsapp, "Hello, do you have…") ?? "#"}>ask us on WhatsApp</a></> : null}.</p>}
+      {list.length ? <p className="mt-8 text-center text-sm text-ink-soft">Not finding what you need? <Link className="font-medium text-blush-700 underline" to="/request">Request an item</Link></p> : null}
     </div>
   );
 }
@@ -127,6 +129,8 @@ export function ProductPage() {
           <div className="flex items-center rounded-full border border-cream-300 bg-white"><button className="px-4 py-2 text-lg" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Less">−</button><span className="w-8 text-center font-semibold">{qty}</span><button className="px-4 py-2 text-lg" onClick={() => setQty(Math.min(max, qty + 1))} aria-label="More">+</button></div>
           <button className="btn-primary flex-1 py-3 text-base" onClick={() => { add(p, v, qty); nav("/cart"); }}>Add to cart</button>
         </div> : Number(v.available) > 0 ? <p className="mt-5 text-sm text-ink-soft">You already have the most you can order of this in your cart.</p> : null}
+        {Number(v.available) <= 0 ? <Link to={`/request?p=${p.id}&v=${v.id}`} className="btn-primary mt-5 w-full py-3 text-base">Request this item</Link> : null}
+        {Number(v.available) <= 0 ? <p className="mt-2 text-sm text-ink-soft">Out of stock right now. Send us a request and we'll let you know when we have it.</p> : null}
         {wa ? <a href={wa} target="_blank" rel="noreferrer" className="btn-secondary mt-3 w-full py-3">Ask about this on WhatsApp</a> : null}
         {p.description ? <div className="mt-6 whitespace-pre-line text-ink-soft">{p.description}</div> : null}
         {[v.size && `Size: ${v.size}`, v.colour && `Colour: ${v.colour}`, v.age_group && `Age: ${v.age_group}`].filter(Boolean).length ? <ul className="mt-4 space-y-1 text-sm text-ink-soft">{[v.size && `Size: ${v.size}`, v.colour && `Colour: ${v.colour}`, v.age_group && `Age: ${v.age_group}`].filter(Boolean).map((t) => <li key={t as string}>{t}</li>)}</ul> : null}

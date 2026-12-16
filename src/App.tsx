@@ -9,6 +9,8 @@ import { StoreProvider } from "./store/data";
 import StoreLayout from "./store/StoreLayout";
 import { Catalogue, Home, ProductPage } from "./store/Shop";
 import { Cart, Checkout, OrderStatus, TrackForm } from "./store/Checkout";
+import { AccountHome, RequestItem, SignIn, SignUp } from "./store/Account";
+import { CustomerProvider } from "./lib/customer";
 import { lazy, Suspense, type ReactNode } from "react";
 const Layout = lazy(() => import("./pages/manage/Layout"));
 const Dashboard = lazy(() => import("./pages/manage/Dashboard"));
@@ -41,6 +43,7 @@ const Marketing = lazy(() => import("./pages/manage/Marketing"));
 const Income = lazy(() => import("./pages/manage/Income"));
 const CashUp = lazy(() => import("./pages/manage/CashUp"));
 const Attendance = lazy(() => import("./pages/manage/Attendance"));
+const Requests = lazy(() => import("./pages/manage/Requests"));
 const Backup = lazy(() => import("./pages/manage/Backup"));
 const AppDownload = lazy(() => import("./pages/AppDownload"));
 
@@ -59,7 +62,7 @@ export default function App() {
       <IdleGuard />
       <Suspense fallback={<div className="pt-24"><Spinner /></div>}>
       <Routes>
-        <Route element={<StoreProvider><StoreLayout /></StoreProvider>}>
+        <Route element={<StoreProvider><CustomerProvider><StoreLayout /></CustomerProvider></StoreProvider>}>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Catalogue />} />
           <Route path="/p/:id" element={<ProductPage />} />
@@ -67,6 +70,10 @@ export default function App() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/track" element={<TrackForm />} />
           <Route path="/order/:no" element={<OrderStatus />} />
+          <Route path="/account" element={<AccountHome />} />
+          <Route path="/account/sign-in" element={<SignIn />} />
+          <Route path="/account/sign-up" element={<SignUp />} />
+          <Route path="/request" element={<RequestItem />} />
         </Route>
         <Route path="/app" element={<AppDownload />} />
         <Route path="/setup" element={<Setup />} />
@@ -97,6 +104,7 @@ export default function App() {
           <Route path="orders" element={<Need perm={["orders.manage", "orders.enter", "deliveries.manage", "reports.sales"]}><OrdersList /></Need>} />
           <Route path="orders/new" element={<Need perm="orders.enter"><OrderEntry /></Need>} />
           <Route path="orders/:id" element={<Need perm={["orders.manage", "orders.enter", "deliveries.manage", "reports.sales"]}><OrderDetail /></Need>} />
+          <Route path="requests" element={<Need perm={["orders.manage", "orders.enter"]}><Requests /></Need>} />
           <Route path="deliveries" element={<Need perm="deliveries.manage"><Deliveries /></Need>} />
           <Route path="expenses" element={<Need perm={["expenses.record", "expenses.view_all", "expenses.approve"]}><Expenses /></Need>} />
           <Route path="reports" element={<Need perm={["reports.financial", "reports.sales", "customers.payments", "suppliers.payments"]}><Reports /></Need>} />

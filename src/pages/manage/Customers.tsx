@@ -94,6 +94,7 @@ export function CustomerDetail() {
           {can("customers.payments") && Number(b?.balance) > 0 ? <button className="btn-primary" onClick={() => setPaying(true)}>Record repayment</button> : null}</>} />
       {cu.address || cu.landmark || cu.notes ? <p className="mb-4 text-sm text-ink-soft">{[cu.address, cu.landmark].filter(Boolean).join(" · ")}{cu.notes ? <><br />{cu.notes}</> : null}</p> : null}
       <div className="mb-5 grid grid-cols-3 gap-3"><Stat label="Total purchases" value={money(b?.total_purchases)} /><Stat label="Paid" value={money(b?.total_paid)} /><Stat label="Owes" value={money(b?.balance)} tone={Number(b?.balance) > 0 ? "warn" : "good"} /></div>
+      <OnlineAccount customerId={id!} canManage={can("customers.manage")} onDone={(t) => toast(t)} />
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card p-5"><h2 className="mb-3 font-serif text-lg font-semibold">Purchases</h2>
           {(sales.data as unknown[] | null)?.length ? <div className="divide-y divide-cream-200">{(sales.data as unknown as { id: string; sale_no: string; sold_at: string; total: number; status: string; balance: number }[]).map((s) => (
@@ -118,5 +119,42 @@ export function CustomerDetail() {
       </Modal>
       {toastNode}
     </>
+  );
+}
+
+/** The customer's login on the online shop, if they made one. Staff can set a new password when the customer forgets theirs. */
+function OnlineAccount({ customerId, canManage, onDone }: { customerId: string; canManage: boolean; onDone: (t: string) => void }) {
+  const acc = useQuery(() => supabase.from("customer_accounts").select("id, full_name, phone, email, active, created_at").eq("customer_id", customerId), [customerId]);
+  const [target, setTarget] = useState<{ id: string; full_name: string } | null>(null);
+  const [pw, setPw] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const rows = (acc.data ?? []) as { id: string; full_name: string; phone: string; email: string | null; active: boolean; created_at: string }[];
+  if (!rows.length) return null;
+  async function reset(e: React.FormEvent) {
+    e.preventDefault(); setErr(null); setBusy(true);
+    const { data, error } = await supabase.functions.invoke("customer-accounts", { body: { action: "reset_password", account_id: target!.id, password: pw } });
+    let msg = (data as { error?: string } | null)?.error ?? null;
+    if (error) { msg = error.message; try { const ctx = (error as { context?: Response }).context; if (ctx) { const j = await ctx.json(); if (j?.error) msg = j.error; } } catch { /* ignore */ } }
+    setBusy(false);
+    if (msg) { setErr(msg); return; }
+    setTarget(null); setPw(""); onDone("New password set. Give it to the customer.");
+  }
+  return (
+    <section className="card mb-5 p-4 text-sm">
+      <h2 className="font-semibold">Online shop account</h2>
+      {rows.map((a) => (
+        <div key={a.id} className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span>Signs in with <span className="font-mono">{a.phone}</span>{a.email ? ` · ${a.email}` : ""} · since {dateTime(a.created_at)}{a.active ? "" : " · deactivated"}</span>
+          {canManage ? <button className="btn-secondary" onClick={() => { setTarget(a); setErr(null); }}>Set new password</button> : null}
+        </div>
+      ))}
+      <Modal open={!!target} title="Set a new password" onClose={() => setTarget(null)}>
+        <form onSubmit={reset} className="space-y-3">
+          <p className="text-sm text-ink-soft">For {target?.full_name}. Tell the customer the new password; they can change it under My details.</p>
+          <Field label="New password" hint="At least 8 characters, with letters and numbers."><input className="input" required minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+          {err ? <Alert kind="error">{err}</Alert> : null}
+          <div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={() => setTarget(null)}>Cancel</button><button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Set password"}</button></div>
+        </form>
+      </Modal>
+    </section>
   );
 }
