@@ -20,6 +20,9 @@ const P: Record<string, string> = {
   wallet: "M3 7h18v13H3zM3 7l3-4h12l3 4M16 13h2",
   chart: "M3 3v18h18M7 15l4-4 3 3 6-6",
   image: "M3 3h18v18H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21",
+  income: "M12 19V5M5 12l7-7 7 7M4 21h16",
+  clock: "M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",
+  download: "M12 3v12M7 10l5 5 5-5M5 21h14",
   box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 };
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof P | string; className?: string }) {

@@ -38,6 +38,10 @@ const OrdersList = lazy(() => import("./pages/manage/Orders").then((m) => ({ def
 const Expenses = lazy(() => import("./pages/manage/Expenses"));
 const Reports = lazy(() => import("./pages/manage/Reports"));
 const Marketing = lazy(() => import("./pages/manage/Marketing"));
+const Income = lazy(() => import("./pages/manage/Income"));
+const CashUp = lazy(() => import("./pages/manage/CashUp"));
+const Attendance = lazy(() => import("./pages/manage/Attendance"));
+const Backup = lazy(() => import("./pages/manage/Backup"));
 
 function Need({ perm, children }: { perm: string | string[]; children: ReactNode }) {
   const { can } = useAuth();
@@ -94,6 +98,10 @@ export default function App() {
           <Route path="deliveries" element={<Need perm="deliveries.manage"><Deliveries /></Need>} />
           <Route path="expenses" element={<Need perm={["expenses.record", "expenses.view_all", "expenses.approve"]}><Expenses /></Need>} />
           <Route path="reports" element={<Need perm={["reports.financial", "reports.sales", "customers.payments", "suppliers.payments"]}><Reports /></Need>} />
+          <Route path="income" element={<Need perm={["income.record", "income.view_all", "reports.financial"]}><Income /></Need>} />
+          <Route path="cash-up" element={<Need perm={["cashup.submit", "cashup.review"]}><CashUp /></Need>} />
+          <Route path="attendance" element={<Attendance />} />
+          <Route path="backup" element={<Need perm="settings.manage"><Backup /></Need>} />
           <Route path="marketing" element={<Need perm="marketing.share"><Marketing /></Need>} />
           <Route path="inventory/*" element={<Need perm="inventory.view"><Inventory /></Need>} />
           <Route path="*" element={<Navigate to="/manage" replace />} />

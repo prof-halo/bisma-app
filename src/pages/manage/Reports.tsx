@@ -33,6 +33,7 @@ export function RangePicker({ from, to, onChange }: { from: string; to: string; 
 
 export interface PL {
   from: string; to: string; sales_count: number; gross_sales: number; discounts: number; revenue: number; cogs: number; gross_profit: number; gross_margin_pct: number | null; delivery_income: number;
+  other_income?: number; capital_added?: number; income_by_category?: { category: string; amount: number }[];
   expenses: number; stock_losses: number; stock_gains: number; net_profit: number; expenses_by_category: { category: string; amount: number }[]; cash_in: Record<string, number>;
   cash_out_suppliers: number; refunds: number; credit_given: number; receivables_now: number; payables_now: number; purchases: number;
   inventory_now: { value_at_cost?: number; value_at_retail?: number } | null;
@@ -50,7 +51,7 @@ export function ProfitLoss({ from, to }: { from: string; to: string }) {
   const p = r.data as PL;
   const range = `${dateOnly(p.from)} to ${dateOnly(p.to)}`;
   const lines: [string, number][] = [["Sales before discounts", p.gross_sales], ["Discounts given", -p.discounts], ["Revenue", p.revenue], ["Cost of goods sold", -p.cogs], ["Gross profit", p.gross_profit],
-    ["Delivery fees charged", p.delivery_income], ["Expenses", -p.expenses], ["Stock written off", -p.stock_losses], ["Stock found in counts", p.stock_gains], ["Net profit", p.net_profit]];
+    ["Delivery fees charged", p.delivery_income], ["Other income", p.other_income ?? 0], ["Expenses", -p.expenses], ["Stock written off", -p.stock_losses], ["Stock found in counts", p.stock_gains], ["Net profit", p.net_profit]];
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><ExportButtons build={() => ({ meta: { title: "Profit and loss", subtitle: range, summary: [["Sales", String(p.sales_count)], ["Gross margin", p.gross_margin_pct != null ? `${p.gross_margin_pct}%` : "—"]] },
@@ -71,6 +72,7 @@ export function ProfitLoss({ from, to }: { from: string; to: string }) {
           <Row label="Cost of goods sold" value={p.cogs} neg hint="What the items sold cost the shop (weighted average)" />
           <Row label="Gross profit" value={p.gross_profit} bold />
           <Row label="Delivery fees charged" value={p.delivery_income} />
+          <Row label="Other income" value={p.other_income ?? 0} hint="Services, commission and other money not from product sales" />
           <Row label="Expenses" value={p.expenses} neg />
           <Row label="Stock written off (expired, damaged, missing)" value={p.stock_losses} neg />
           {p.stock_gains ? <Row label="Stock found in counts" value={p.stock_gains} /> : null}
@@ -80,6 +82,10 @@ export function ProfitLoss({ from, to }: { from: string; to: string }) {
           <div className="card p-4 text-sm"><h2 className="mb-2 font-semibold">Expenses by category</h2>
             {p.expenses_by_category.length ? p.expenses_by_category.map((e) => <div key={e.category} className="flex justify-between py-1"><span>{e.category}</span><span>{money(e.amount)}</span></div>) : <p className="text-ink-soft">No approved expenses in this period.</p>}
             <Link to="/manage/expenses" className="mt-2 inline-block text-blush-700 underline">Open expenses</Link></div>
+          {p.income_by_category?.length || p.capital_added ? <div className="card p-4 text-sm"><h2 className="mb-2 font-semibold">Other income by category</h2>
+            {(p.income_by_category ?? []).map((e) => <div key={e.category} className="flex justify-between py-1"><span>{e.category}</span><span>{money(e.amount)}</span></div>)}
+            {p.capital_added ? <p className="mt-1 text-xs text-ink-soft">Owner capital added ({money(p.capital_added)}) is money in, not profit, so it is left out of net profit.</p> : null}
+            <Link to="/manage/income" className="mt-2 inline-block text-blush-700 underline">Open income</Link></div> : null}
           <div className="card p-4 text-sm"><h2 className="mb-2 font-semibold">Money movement</h2>
             {Object.entries(p.cash_in).map(([m, a]) => <div key={m} className="flex justify-between py-1"><span>Received by {methodLabel(m)}</span><span>{money(a)}</span></div>)}
             <div className="flex justify-between py-1"><span>Paid to suppliers</span><span>{money(p.cash_out_suppliers)}</span></div>
