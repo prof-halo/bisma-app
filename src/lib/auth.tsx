@@ -6,7 +6,7 @@ import type { AppUser, BusinessInfo } from "./types";
 interface AuthState {
   session: Session | null; user: AppUser | null; perms: Set<string>; business: BusinessInfo | null;
   loading: boolean; error: string | null;
-  can: (perm: string) => boolean; isCeo: boolean; refresh: () => Promise<void>;
+  can: (perm: string) => boolean; isCeo: boolean; isAdmin: boolean; refresh: () => Promise<void>;
 }
 const Ctx = createContext<AuthState>(null as unknown as AuthState);
 
@@ -28,8 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.rpc("my_permissions"),
     ]);
     if (uErr) setError(uErr.message);
-    else if (!u) setError("This login has no BISMA account. Ask the CEO to set it up.");
-    else if (!u.active) setError("Your account has been deactivated. Please contact the CEO.");
+    else if (!u) setError("This login has no BISMA account. Ask the Administrator to set it up.");
+    else if (!u.active) setError("Your account has been deactivated. Please contact the Administrator.");
     setUser(u && u.active ? (u as AppUser) : null);
     setPerms(new Set((p as string[] | null) ?? []));
     if (u?.active && (isSignIn || lastUid.current !== s.user.id)) {
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const can = useCallback((perm: string) => perms.has(perm), [perms]);
   const value: AuthState = {
-    session, user, perms, business, loading, error, can, isCeo: user?.role_id === "ceo",
+    session, user, perms, business, loading, error, can, isCeo: user?.role_id === "admin" || user?.role_id === "ceo", isAdmin: user?.role_id === "admin",
     refresh: async () => load((await supabase.auth.getSession()).data.session),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

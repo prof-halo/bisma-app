@@ -1,10 +1,11 @@
+import { roleLabel } from "../../lib/types";
 import { useState } from "react";
 import { useAuth } from "../../lib/auth";
 import { errMsg, staffEmail, supabase } from "../../lib/supabase";
 import { Alert, Field, PageHeader, PasswordInput, useToast } from "../../components/ui";
 
 export default function Profile() {
-  const { user, isCeo, refresh, perms } = useAuth();
+  const { user, refresh, perms } = useAuth();
   const { toast, toastNode } = useToast();
   const [name, setName] = useState(user?.full_name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
@@ -34,7 +35,7 @@ export default function Profile() {
   }
   return (
     <>
-      <PageHeader title="My profile" subtitle={`${isCeo ? "CEO" : "Employee"} · Login ID ${user?.login_code}${user?.email ? ` · ${user.email}` : ""}`} />
+      <PageHeader title="My profile" subtitle={`${roleLabel(user?.role_id ?? "employee")} · Login ID ${user?.login_code}${user?.email ? ` · ${user.email}` : ""}`} />
       <div className="grid gap-5 lg:grid-cols-2">
         <form onSubmit={saveProfile} className="card space-y-4 p-5">
           <h2 className="font-serif text-lg font-semibold">Details</h2>

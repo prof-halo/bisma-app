@@ -4,6 +4,7 @@ import { Logo } from "../../components/Logo";
 import { Icon } from "../../components/Icon";
 import { signOut, useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
+import { roleLabel } from "../../lib/types";
 
 interface Item { to: string; label: string; icon: string; perm?: string | string[]; end?: boolean; mobile?: boolean }
 // Each phase adds its modules here; an item only shows when the user holds one of its permissions.
@@ -20,18 +21,22 @@ export const NAV: Item[] = [
   { to: "/manage/purchases", label: "Purchases", icon: "truck", perm: ["purchases.record", "suppliers.payments"] },
   { to: "/manage/suppliers", label: "Suppliers", icon: "factory", perm: ["suppliers.manage", "purchases.record", "suppliers.payments"] },
   { to: "/manage/expenses", label: "Expenses", icon: "wallet", perm: ["expenses.record", "expenses.view_all", "expenses.approve"] },
+  { to: "/manage/income", label: "Income", icon: "income", perm: ["income.record", "income.view_all", "reports.financial"] },
+  { to: "/manage/cash-up", label: "Cash-up", icon: "cash", perm: ["cashup.submit", "cashup.review"] },
   { to: "/manage/reports", label: "Reports", icon: "chart", perm: ["reports.financial", "reports.sales", "customers.payments", "suppliers.payments"] },
   { to: "/manage/marketing", label: "Promo images", icon: "image", perm: "marketing.share" },
   { to: "/manage/notifications", label: "Notifications", icon: "bell" },
+  { to: "/manage/attendance", label: "Attendance", icon: "clock" },
   { to: "/manage/users", label: "Users & permissions", icon: "lock", perm: "users.manage" },
   { to: "/manage/settings", label: "Settings", icon: "settings", perm: ["settings.manage", "categories.manage"] },
   { to: "/manage/audit", label: "Audit log", icon: "audit", perm: "audit.view" },
+  { to: "/manage/backup", label: "Data backup", icon: "download", perm: "settings.manage" },
   { to: "/", label: "View online shop", icon: "globe" },
   { to: "/manage/profile", label: "My profile", icon: "user" },
 ];
 
 export default function Layout() {
-  const { user, can, isCeo } = useAuth();
+  const { user, can } = useAuth();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const loc = useLocation();
@@ -63,7 +68,7 @@ export default function Layout() {
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">{items.map(link)}</nav>
       <div className="border-t border-cream-300 p-4">
         <div className="text-sm font-semibold text-ink">{user?.full_name}</div>
-        <div className="text-xs text-ink-faint">{isCeo ? "CEO" : "Employee"} · {user?.login_code}</div>
+        <div className="text-xs text-ink-faint">{roleLabel(user?.role_id ?? "employee")} · {user?.login_code}</div>
         <button className="btn-ghost mt-3 w-full justify-start px-2" onClick={() => signOut()}><Icon name="out" /> Sign out</button>
       </div>
     </div>

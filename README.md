@@ -25,8 +25,10 @@ Built on the same foundation as the Leo-Ahema Ventures app:
 
 ## Roles and permissions
 
-Two roles exist: **CEO** (every permission) and **Employee** (shop operations only). The CEO can grant or remove any
-individual permission per employee in *Users & permissions*. Permissions are enforced in the database (`has_perm()` in
+Three roles exist: **Administrator** (every permission; the first account, made with the setup code), **CEO** (the business
+owner: every business screen, report and approval, but not user accounts, permissions or system settings) and **Employee**
+(shop operations only). The Administrator creates CEO and employee logins and can grant or remove any individual permission
+per person in *Users & permissions*. Permissions are enforced in the database (`has_perm()` in
 RLS policies and functions), not only in the screens. Sensitive permissions (cost prices, profit, expenses totals, user
 admin, audit log, settings) are off for employees by default.
 
@@ -38,7 +40,7 @@ admin, audit log, settings) are off for employees by default.
    `update business_settings set setup_code_hash = encode(digest('YOUR-CODE', 'sha256'), 'hex') where id = 1;`
 4. In Supabase Auth settings: set the Site URL to the live app URL and add `<site>/reset-password` to the redirect URLs.
 5. Copy `.env.example` to `.env` (local) or set the same variables in the hosting dashboard, then `npm install && npm run build`.
-6. Open the app, choose **create the CEO account**, enter the setup code. Then add the employee in *Users & permissions*.
+6. Open the app, choose **create the Administrator account**, enter the setup code. Then add the CEO and employee logins in *Users & permissions*.
 7. In *Settings*: business phone, WhatsApp, address, the MoMo number and name customers pay to, optional bank details,
    delivery fee, how long unpaid website orders hold stock, and the expense amount above which the CEO must approve.
 8. Enable the `pg_cron` extension and run `supabase/cron.sql` once, so unpaid website orders are released after the hold time
@@ -60,6 +62,19 @@ admin, audit log, settings) are off for employees by default.
 - Online orders: the customer pays by MoMo or bank transfer and sends the transaction ID; the CEO checks the statement and
   confirms it in *Payments*. An order is never marked paid because a customer reached a page.
 - In-app notifications (bell in the dashboard) for low stock, new orders, payments to confirm, expenses to approve, failed deliveries.
+
+## Back-office features from the Leo-Ahema app (migration 0007)
+
+- **Income** (*Income*): money that is not from selling products (services, commission, rent received). It counts in profit
+  and loss. "Owner capital added" counts in the cash-up but not as profit. Only the CEO can void an entry.
+- **Daily cash-up** (*Cash-up*): at closing, staff enter the cash and Mobile Money taken that day. The database works out what the
+  records say should be there (customer payments + other income − expenses − supplier payments and refunds) and marks the day
+  balanced, short or over. Staff don't see the expected figure until they submit. The CEO is notified of gaps, can add a note,
+  or reopen the day so it is counted again.
+- **Monthly sales target** (dashboard card): the CEO sets a target; the card shows progress, the pace line for today, and the
+  amount needed per day.
+- **Attendance**: everyone can clock in and out once a day from the dashboard; the CEO sees everyone's times and hours.
+- **Data backup** (*Data backup*, CEO): downloads every record as one Excel file, one sheet per table.
 
 ## Not configured yet
 
@@ -84,7 +99,7 @@ admin, audit log, settings) are off for employees by default.
 
 `npm run test:db` creates a temporary Postgres, applies every migration over a small Supabase auth stand-in, and runs the
 SQL tests: permissions, RLS on every table, audit trail, stock ledger and weighted-average cost, sales, credit, purchases,
-online orders and reservations, payments, expenses and profit and loss (218 checks).
+online orders and reservations, payments, expenses and profit and loss, other income, cash-ups, sales targets and attendance (255 checks).
 
 `npm run build` type-checks and builds the app.
 

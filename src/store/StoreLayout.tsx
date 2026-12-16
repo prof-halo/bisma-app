@@ -13,6 +13,7 @@ export default function StoreLayout() {
           <Link to="/" aria-label="BISMA home"><Logo size="sm" /></Link>
           <nav className="flex items-center gap-1 text-sm font-medium">
             <NavLink to="/shop" className={({ isActive }) => `rounded-full px-3 py-2 ${isActive ? "bg-blush-100 text-blush-800" : "text-ink-soft hover:text-ink"}`}>Shop</NavLink>
+            <NavLink to="/login" className="rounded-full px-3 py-2 text-ink-soft hover:text-ink">Staff login</NavLink>
             <NavLink to="/cart" className="relative rounded-full bg-blush-600 px-4 py-2 text-white">Cart{count ? <span className="ml-1.5 rounded-full bg-white px-1.5 text-xs font-bold text-blush-700">{count}</span> : null}</NavLink>
           </nav>
         </div>
