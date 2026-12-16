@@ -1,6 +1,12 @@
 // Install support: detects the Android and Windows apps, and keeps the browser's
 // "Install app" offer (Chrome/Edge) so the app page can show its own Install button.
 
+const REPO = "prof-halo/bisma-app";
+export const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/tags/`;
+/** Public download links, refreshed by the Android APK / Windows installer GitHub workflows. */
+export const APK_URL = `https://github.com/${REPO}/releases/download/latest-apk/bisma.apk`;
+export const WINDOWS_URL = `https://github.com/${REPO}/releases/download/latest-windows/BISMA-Setup.exe`;
+
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;

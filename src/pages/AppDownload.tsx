@@ -3,16 +3,12 @@ import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Icon } from "../components/Icon";
 import { Alert } from "../components/ui";
-import { canPromptInstall, isAndroidApp, isDesktopApp, isInstalledWebApp, onInstallChange, promptInstall } from "../lib/install";
-
-const REPO = "prof-halo/bisma-app";
-export const APK_URL = `https://github.com/${REPO}/releases/download/latest-apk/bisma.apk`;
-export const WINDOWS_URL = `https://github.com/${REPO}/releases/download/latest-windows/BISMA-Setup.exe`;
+import { APK_URL, RELEASES_API, WINDOWS_URL, canPromptInstall, isAndroidApp, isDesktopApp, isInstalledWebApp, onInstallChange, promptInstall } from "../lib/install";
 const SITE = "bisma-app-3et.pages.dev";
 
 interface Rel { build: number; date: string; size: number }
 async function latest(tag: string, ext: string): Promise<Rel | null> {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${tag}`, { cache: "no-store" });
+  const r = await fetch(RELEASES_API + tag, { cache: "no-store" });
   if (!r.ok) return null;
   const rel = (await r.json()) as { name?: string; published_at?: string; assets?: { name: string; size: number }[] };
   return {

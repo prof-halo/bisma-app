@@ -4,6 +4,8 @@ import { adminCall, errMsg, staffEmail, supabase } from "../lib/supabase";
 import { Alert, PasswordInput } from "../components/ui";
 import { signOut } from "../lib/auth";
 import AuthShell from "./AuthShell";
+import { Icon } from "../components/Icon";
+import { APK_URL, WINDOWS_URL, isAndroidApp, isDesktopApp, isInstalledWebApp } from "../lib/install";
 
 export default function Login({ notice }: { notice?: string | null }) {
   const [id, setId] = useState(() => localStorage.getItem("bisma_last_id") || "");
@@ -52,9 +54,18 @@ export default function Login({ notice }: { notice?: string | null }) {
       <p className="mt-5 text-center text-xs text-ink-soft">
         Forgot your password? CEO: <Link to="/forgot-password" className="font-medium text-blush-700 underline">reset by email</Link>. Staff: ask the CEO.
       </p>
-      <p className="mt-2 text-center text-xs text-ink-soft">
-        <Link to="/app" className="font-medium text-blush-700 underline">Get the BISMA app</Link> for Android or Windows.
-      </p>
+      {isAndroidApp() || isDesktopApp() || isInstalledWebApp() ? null : (
+        <div className="mt-5 border-t border-cream-300 pt-4">
+          <p className="text-center text-sm font-semibold text-ink">Get the BISMA app</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <a className="btn-secondary px-2" href={APK_URL}><Icon name="phone" className="h-4 w-4" /> Android</a>
+            <a className="btn-secondary px-2" href={WINDOWS_URL}><Icon name="download" className="h-4 w-4" /> Windows</a>
+          </div>
+          <p className="mt-2 text-center text-xs text-ink-soft">
+            iPhone, Mac and install help: <Link to="/app" className="font-medium text-blush-700 underline">all download options</Link>
+          </p>
+        </div>
+      )}
     </AuthShell>
   );
 }
