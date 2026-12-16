@@ -4,6 +4,7 @@ import { Logo } from "../../components/Logo";
 import { Icon } from "../../components/Icon";
 import { signOut, useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
+import { roleLabel } from "../../lib/types";
 
 interface Item { to: string; label: string; icon: string; perm?: string | string[]; end?: boolean; mobile?: boolean }
 // Each phase adds its modules here; an item only shows when the user holds one of its permissions.
@@ -35,7 +36,7 @@ export const NAV: Item[] = [
 ];
 
 export default function Layout() {
-  const { user, can, isCeo } = useAuth();
+  const { user, can } = useAuth();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const loc = useLocation();
@@ -67,7 +68,7 @@ export default function Layout() {
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">{items.map(link)}</nav>
       <div className="border-t border-cream-300 p-4">
         <div className="text-sm font-semibold text-ink">{user?.full_name}</div>
-        <div className="text-xs text-ink-faint">{isCeo ? "CEO" : "Employee"} · {user?.login_code}</div>
+        <div className="text-xs text-ink-faint">{roleLabel(user?.role_id ?? "employee")} · {user?.login_code}</div>
         <button className="btn-ghost mt-3 w-full justify-start px-2" onClick={() => signOut()}><Icon name="out" /> Sign out</button>
       </div>
     </div>
